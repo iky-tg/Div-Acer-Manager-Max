@@ -17,6 +17,10 @@ MODULE_SIGNING_KEY="${MODULE_SIGNING_DIR}/DAMX-MOK.priv"
 MODULE_SIGNING_CERT="${MODULE_SIGNING_DIR}/DAMX-MOK.der"
 MODULE_SIGNING_REQUIRED=false
 
+# Set by --batch: no terminal, the graphical installer drives this script. It
+# reads the "@@DAMX" lines, and answers on file descriptor 3.
+BATCH=false
+
 # Legacy paths for cleanup (uppercase naming convention)
 LEGACY_INSTALL_DIR="/opt/DAMX"
 LEGACY_DAEMON_SERVICE_NAME="DAMX-Daemon.service"
@@ -30,8 +34,15 @@ NC='\033[0m' # No Color
 
 # Function to pause script execution
 pause() {
+  [ "$BATCH" = true ] && return 0
   echo -e "${BLUE}Press any key to continue...${NC}"
   read -n 1 -s -r
+}
+
+# Tell the graphical installer where we are (nothing in a terminal)
+notify() {
+  [ "$BATCH" = true ] && echo "@@DAMX $*"
+  return 0
 }
 
 # Function to check and elevate privileges
@@ -317,6 +328,31 @@ install_secure_boot_deps() {
   fi
 }
 
+# Same as "mokutil --import" below, with the one-time password coming from the
+# graphical installer. mokutil only reads it from a terminal, or as a hash.
+enroll_mok_batch() {
+  local password hash_file status
+
+  notify mok-password
+  IFS= read -r -u 3 password || password=""
+  if [ -z "$password" ]; then
+    notify cancelled
+    return 1
+  fi
+
+  hash_file=$(mktemp) || return 1
+  printf '%s\n' "$password" | openssl passwd -6 -stdin > "$hash_file" &&
+    mokutil --import "$MODULE_SIGNING_CERT" --hash-file "$hash_file"
+  status=$?
+  rm -f "$hash_file"
+  if [ $status -ne 0 ]; then
+    echo -e "${RED}Error: Failed to schedule DAMX MOK enrollment.${NC}"
+    return 1
+  fi
+  notify mok-scheduled
+  return 2
+}
+
 prepare_secure_boot_signing() {
   local key_check_output
 
@@ -361,6 +397,7 @@ prepare_secure_boot_signing() {
       return 0
       ;;
     *"already in the enrollment request"*)
+      notify mok-pending
       echo -e "${YELLOW}DAMX MOK enrollment is already pending.${NC}"
       echo -e "${YELLOW}Reboot, complete enrollment in MOK Manager, then run this installer again.${NC}"
       return 2
@@ -377,6 +414,11 @@ prepare_secure_boot_signing() {
       return 1
       ;;
   esac
+
+  if [ "$BATCH" = true ]; then
+    enroll_mok_batch
+    return $?
+  fi
 
   if [ ! -t 0 ]; then
     echo -e "${RED}Error: MOK enrollment requires an interactive terminal.${NC}"
@@ -489,12 +531,13 @@ remove_dkms_driver() {
   rm -rf /usr/src/linuwu_sense-*
 }
 
-install_drivers() {
-  local build_args=()
-  local install_args=()
+# Build (and sign) the driver without touching the system, so that a failure
+# leaves the installed version working.
+build_drivers() {
   local signing_status
 
-  echo -e "${YELLOW}Installing Linuwu-Sense drivers...${NC}"
+  DRIVER_BUILD_ARGS=()
+  echo -e "${YELLOW}Building Linuwu-Sense drivers...${NC}"
 
   if [ ! -d "Linuwu-Sense" ]; then
     echo -e "${RED}Error: Linuwu-Sense directory not found!${NC}"
@@ -532,10 +575,10 @@ install_drivers() {
         return 1
       }
     fi
-    build_args=(LLVM=1 CC=clang)
+    DRIVER_BUILD_ARGS=(LLVM=1 CC=clang)
   fi
 
-  if ! make clean "${build_args[@]}" || ! make "${build_args[@]}"; then
+  if ! make clean "${DRIVER_BUILD_ARGS[@]}" || ! make "${DRIVER_BUILD_ARGS[@]}"; then
     echo -e "${RED}Error: Failed to build Linuwu-Sense drivers${NC}"
     cd .. || return 1
     pause
@@ -557,11 +600,23 @@ install_drivers() {
     echo -e "${YELLOW}Warning: DKMS is not available. The driver is installed for kernel $(uname -r) only;${NC}"
     echo -e "${YELLOW}run this installer again after kernel updates.${NC}"
   fi
+
+  cd .. || return 1
+  return 0
+}
+
+# Install what build_drivers prepared
+install_drivers() {
+  local install_args=()
+
+  echo -e "${YELLOW}Installing Linuwu-Sense drivers...${NC}"
+  cd Linuwu-Sense || return 1
+
   if [ "$MODULE_SIGNING_REQUIRED" = true ]; then
     install_args=(USE_DKMS=0)
   fi
 
-  if ! make install "${build_args[@]}" "${install_args[@]}"; then
+  if ! make install "${DRIVER_BUILD_ARGS[@]}" "${install_args[@]}"; then
     echo -e "${RED}Error: Failed to install Linuwu-Sense drivers${NC}"
     cd .. || return 1
     pause
@@ -711,7 +766,8 @@ capture_nitro_button() {
     pids+=($!)
   fi
 
-  for _ in $(seq 1 150); do
+  local deadline=$((SECONDS + 30))
+  while [ $SECONDS -lt $deadline ]; do
     # 04 81 ff is the only report known to be the button (one per press, no
     # release report). Ignore anything else the EC may send on this device.
     if od -An -v -tx1 "$tmp/hid" | tr -d ' \n' | grep -q "0481ff"; then
@@ -721,12 +777,74 @@ capture_nitro_button() {
     # Skip Enter (28), which many people press after answering "y" above.
     CAPTURED_CODE=$(grep "type 1 (EV_KEY).*value 1" "$tmp/keyboard" | grep -v -m 1 "code 28 " | sed -n 's/.*code \([0-9]*\).*/\1/p')
     [ -n "$CAPTURED_CODE" ] && break
-    sleep 0.2
+    if [ "$BATCH" = true ]; then
+      # Any answer from the graphical installer means "skip".
+      read -r -t 0.2 -u 3 _ && break
+    else
+      sleep 0.2
+    fi
   done
 
   kill "${pids[@]}" 2>/dev/null
   wait "${pids[@]}" 2>/dev/null
   rm -rf "$tmp"
+}
+
+install_evtest() {
+  if ! command -v evtest &> /dev/null; then
+    echo -e "${BLUE}Installing evtest for hardware detection...${NC}"
+    if command -v apt-get &> /dev/null; then
+      apt-get update && apt-get install -y evtest
+    elif command -v dnf &> /dev/null; then
+      dnf install -y evtest
+    elif command -v pacman &> /dev/null; then
+      pacman -S --noconfirm --needed evtest
+    else
+      echo -e "${RED}Could not install evtest automatically. Install it with your package manager and re-run setup.${NC}"
+      return 1
+    fi
+  fi
+}
+
+# For the graphical installer. An update keeps the button already configured;
+# when nothing is pressed, the previous configuration stays.
+configure_nitro_button_batch() {
+  local config="" keep=$1
+
+  if [ -n "$SAVED_NITRO_CONF" ]; then
+    config=$SAVED_NITRO_CONF
+  elif [ -r /etc/damx/nitro_key.conf ]; then
+    config=$(cat /etc/damx/nitro_key.conf)
+  fi
+
+  if [ -z "$config" ] || [ "$keep" != keep ]; then
+    DEVICE=$(grep -A 5 -B 5 "AT Translated Set 2 keyboard" /proc/bus/input/devices | grep -m 1 "event" | sed 's/.*event\([0-9]\+\).*/\/dev\/input\/event\1/')
+    HID_DEVICE=$(find_nitro_hidraw)
+    if [ -n "$DEVICE" ]; then
+      install_evtest || DEVICE=""
+    fi
+
+    if [ -n "$DEVICE" ] || [ -n "$HID_DEVICE" ]; then
+      # The running service would open DAMX on this press.
+      systemctl stop nitro-key-detection.service 2>/dev/null
+      notify nitro-key 30
+      capture_nitro_button "$DEVICE" "$HID_DEVICE"
+      notify nitro-key-end
+      if [ -n "$CAPTURED_REPORT" ]; then
+        config="NITRO_HID_REPORT=$CAPTURED_REPORT"
+      elif [ -n "$CAPTURED_CODE" ]; then
+        config="NITRO_KEY=$CAPTURED_CODE"
+      fi
+    fi
+  fi
+
+  if [ -z "$config" ]; then
+    echo "Nitro button not configured."
+    return 0
+  fi
+  mkdir -p /etc/damx
+  echo "$config" > /etc/damx/nitro_key.conf
+  install_nitro_service
 }
 
 configure_nitro_button() {
@@ -751,19 +869,7 @@ configure_nitro_button() {
     return 0
   fi
 
-  if ! command -v evtest &> /dev/null; then
-    echo -e "${BLUE}Installing evtest for hardware detection...${NC}"
-    if command -v apt-get &> /dev/null; then
-      apt-get update && apt-get install -y evtest
-    elif command -v dnf &> /dev/null; then
-      dnf install -y evtest
-    elif command -v pacman &> /dev/null; then
-      pacman -S --noconfirm --needed evtest
-    else
-      echo -e "${RED}Could not install evtest automatically. Install it with your package manager and re-run setup.${NC}"
-      return 1
-    fi
-  fi
+  install_evtest || return 1
 
   DEVICE=$(grep -A 5 -B 5 "AT Translated Set 2 keyboard" /proc/bus/input/devices | grep -m 1 "event" | sed 's/.*event\([0-9]\+\).*/\/dev\/input\/event\1/')
   
@@ -880,7 +986,7 @@ EOF
   # Reload systemd, enable and start the service
   systemctl daemon-reload
   systemctl enable nitro-key-detection.service
-  systemctl start nitro-key-detection.service
+  systemctl restart nitro-key-detection.service
   
   # Check if service is running
   if systemctl is-active --quiet nitro-key-detection.service; then
@@ -918,10 +1024,22 @@ perform_install() {
       fi
       return $signing_status
     fi
+
+    # Same reason: build the new driver while the current one is still there.
+    notify step prepare
+    if ! build_drivers; then
+      echo -e "${RED}The driver could not be built. Nothing was changed on this system.${NC}"
+      return 1
+    fi
   fi
 
   # If this is an update/reinstall, perform cleanup first
+  SAVED_NITRO_CONF=""
   if [ "$is_update" = true ]; then
+    notify step remove
+    if [ "$BATCH" = true ] && [ -r /etc/damx/nitro_key.conf ]; then
+      SAVED_NITRO_CONF=$(cat /etc/damx/nitro_key.conf)
+    fi
     echo -e "${BLUE}Performing cleanup before installation...${NC}"
     comprehensive_cleanup
     echo ""
@@ -936,6 +1054,7 @@ perform_install() {
 
   # Install components
   if [ "$skip_drivers" = false ]; then
+    notify step driver
     install_drivers
     DRIVER_RESULT=$?
     if [ $DRIVER_RESULT -ne 0 ]; then
@@ -947,14 +1066,23 @@ perform_install() {
     DRIVER_RESULT=0
   fi
 
+  notify step daemon
   install_daemon
   DAEMON_RESULT=$?
 
+  notify step app
   install_gui
   GUI_RESULT=$?
 
+  # Shown by the graphical installer at the next update
+  echo "$SCRIPT_VERSION" > "${INSTALL_DIR}/version"
+
   #Setup NitroButton shortcut
-  configure_nitro_button
+  if [ "$BATCH" = true ]; then
+    configure_nitro_button_batch keep
+  else
+    configure_nitro_button
+  fi
 
   # Check if all installations were successful
   if [ $DRIVER_RESULT -eq 0 ] && [ $DAEMON_RESULT -eq 0 ] && [ $GUI_RESULT -eq 0 ]; then
@@ -1082,8 +1210,53 @@ main_menu() {
   done
 }
 
+# Without a terminal, for the graphical installer:
+#   setup.sh --batch install|install-no-drivers|update|uninstall|nitro-key
+run_batch() {
+  BATCH=true
+  export DEBIAN_FRONTEND=noninteractive
+
+  # Answers come on fd 3, so that no other command reads them. If the window
+  # disappears, tee keeps going and the installation still ends properly.
+  exec 3<&0 < /dev/null
+  trap '' PIPE
+  exec > >(exec tee --output-error=warn /dev/null) 2>&1
+
+  notify started
+  check_system || return 1
+
+  case "$1" in
+    install) perform_install false false ;;
+    install-no-drivers) perform_install true false ;;
+    update) perform_install false true ;;
+    uninstall)
+      notify step remove
+      uninstall
+      ;;
+    nitro-key) configure_nitro_button_batch ;;
+    *)
+      echo "Unknown action: $1"
+      return 1
+      ;;
+  esac
+}
+
 # Check and elevate privileges if needed
 check_root "$@"
+
+# The other files are next to this script, and pkexec starts in /root
+cd "$(dirname "$(readlink -f "$0")")" || exit 1
+
+# pkexec does not set SUDO_USER, which the driver's Makefile also reads
+if [ -z "${SUDO_USER:-}" ] && [ -n "${PKEXEC_UID:-}" ]; then
+  SUDO_USER=$(id -nu "$PKEXEC_UID")
+  export SUDO_USER
+fi
+
+if [ "${1:-}" = "--batch" ]; then
+  run_batch "${2:-}"
+  exit $?
+fi
 
 # Start the installer
 main_menu

@@ -373,6 +373,12 @@ class DAMXBuilder:
         # Make setup script executable
         setup_target.chmod(0o755)
         self.validate_setup_script(setup_target)
+
+        # Graphical installer, a window on top of setup.sh
+        installer_target = package_dir / "DAMX-Installer"
+        shutil.copy2(self.setup_script.parent / "damx-installer.py", installer_target)
+        installer_target.chmod(0o755)
+
         print("✓ Setup script updated and made executable")
 
     def validate_setup_script(self, setup_target):
@@ -428,6 +434,7 @@ Components:
 - DAMX-GUI: .NET 9.0 GUI application (self-contained)
 - Linuwu-Sense: Hardware drivers
 - setup.sh: Installation script
+- DAMX-Installer: Graphical installer (runs setup.sh)
 """
         
         with open(release_file, 'w') as f:
