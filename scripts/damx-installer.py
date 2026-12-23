@@ -28,12 +28,16 @@ SETUP = os.path.join(HERE, "setup.sh")
 GUI = "/opt/damx/gui/DivAcerManagerMax"
 VERSION_FILE = "/opt/damx/version"
 
+# "Manage DAMX" in the menu starts the copy that setup.sh keeps there
+MANAGER = HERE == "/opt/damx/installer"
+
 # MOK Manager runs before Linux, with a US keyboard. These letters are at the
 # same place on QWERTY, AZERTY and QWERTZ keyboards.
 MOK_LETTERS = "bcdefghijklnoprstuvx"
 
 FR = {
     "DAMX Installer": "Installateur DAMX",
+    "Manage DAMX": "Gérer DAMX",
     "Install DAMX": "Installer DAMX",
     "Update DAMX": "Mettre à jour DAMX",
     "Reinstall DAMX": "Réinstaller DAMX",
@@ -59,10 +63,12 @@ FR = {
     "Install": "Installer",
     "Update": "Mettre à jour",
     "Reinstall": "Réinstaller",
+    "Repair": "Réparer",
     "Uninstall…": "Désinstaller…",
     "Uninstall": "Désinstaller",
     "Installing…": "Installation en cours…",
     "Updating…": "Mise à jour en cours…",
+    "Repairing…": "Réparation en cours…",
     "Uninstalling…": "Désinstallation en cours…",
     "Do not turn off the computer": "Ne pas éteindre l'ordinateur",
     "Please wait…": "Patienter…",
@@ -80,6 +86,7 @@ FR = {
     "Skip this step": "Passer cette étape",
     "DAMX is installed": "DAMX est installé",
     "DAMX is up to date": "DAMX est à jour",
+    "DAMX is repaired": "DAMX est réparé",
     "DAMX is uninstalled": "DAMX est désinstallé",
     "The key is configured": "La touche est configurée",
     "No key was detected": "Aucune touche détectée",
@@ -249,7 +256,7 @@ class Installer(Gtk.Window):
     }
 
     def __init__(self):
-        super().__init__(title=_("DAMX Installer"))
+        super().__init__(title=_("Manage DAMX" if MANAGER else "DAMX Installer"))
         self.set_default_size(520, 420)
         self.set_position(Gtk.WindowPosition.CENTER)
         self.connect("delete-event", lambda *a: self.process is not None)
@@ -356,11 +363,17 @@ class Installer(Gtk.Window):
         if installed:
             current = read(VERSION_FILE)
             same = current == version
+            if MANAGER:
+                title, button = "Manage DAMX", "Repair"
+            elif same:
+                title, button = "Reinstall DAMX", "Reinstall"
+            else:
+                title, button = "Update DAMX", "Update"
             body = self.page(
                 (_("Uninstall…"), self.confirm_uninstall, None), None,
-                (_("Reinstall" if same else "Update"), lambda *a: self.start("update"),
-                 "suggested-action"))
-            self.header(body, _("Reinstall DAMX" if same else "Update DAMX"),
+                (_(button), lambda *a: self.start("update"),
+                 None if MANAGER else "suggested-action"))
+            self.header(body, _(title),
                         _("Version {}").format(version) if same else
                         _("Installed: {}  →  new: {}").format(current or _("earlier version"), version))
             self.table(body, self.state_rows())
@@ -404,7 +417,7 @@ class Installer(Gtk.Window):
 
     def progress(self):
         body = self.page(None, (_("Please wait…"), None, None))
-        title = {"update": "Updating…", "uninstall": "Uninstalling…",
+        title = {"update": "Repairing…" if MANAGER else "Updating…", "uninstall": "Uninstalling…",
                  "nitro-key": "NitroSense key"}.get(self.action, "Installing…")
         self.header(body, _(title), _("Do not turn off the computer" if self.begun
                                       else "Waiting for your password…"))
@@ -526,7 +539,9 @@ class Installer(Gtk.Window):
         else:
             body = self.page(close, None, (_("Open DAMX"), self.open_damx, "suggested-action"),
                              centered=True)
-            title = "DAMX is up to date" if self.action == "update" else "DAMX is installed"
+            title = "DAMX is installed"
+            if self.action == "update":
+                title = "DAMX is repaired" if MANAGER else "DAMX is up to date"
             subtitle = _("Version {}").format(new_version())
         good = self.action != "nitro-key" or self.key_found
         body.add(label("✓" if good else "?", "damx-big", *(["damx-ok"] if good else []), center=True))
@@ -616,8 +631,6 @@ class Installer(Gtk.Window):
         if not line.startswith("@@DAMX "):
             line = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", line).split("\r")[-1].rstrip("\n")
             self.log.insert(self.log.get_end_iter(), line + "\n")
-            if "Success! Button" in line:
-                self.key_found = True
             return
         event, *values = line.split()[1:]
         if event == "started":
@@ -628,6 +641,8 @@ class Installer(Gtk.Window):
             self.progress()
         elif event == "nitro-key":
             self.nitro_key(int(values[0]))
+        elif event == "nitro-key-found":
+            self.key_found = True
         elif event == "nitro-key-end":
             self.progress()
         elif event == "mok-password":

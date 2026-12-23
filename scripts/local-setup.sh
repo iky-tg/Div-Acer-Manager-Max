@@ -12,6 +12,8 @@ SYSTEMD_DIR="/etc/systemd/system"
 DAEMON_SERVICE_NAME="damx-daemon.service"
 DESKTOP_FILE_DIR="/usr/share/applications"
 ICON_DIR="/usr/share/icons/hicolor/256x256/apps"
+MANAGER_DIR="${INSTALL_DIR}/installer"
+MANAGER_ENTRY="${DESKTOP_FILE_DIR}/damx-installer.desktop"
 MODULE_SIGNING_DIR="/var/lib/damx/secureboot"
 MODULE_SIGNING_KEY="${MODULE_SIGNING_DIR}/DAMX-MOK.priv"
 MODULE_SIGNING_CERT="${MODULE_SIGNING_DIR}/DAMX-MOK.der"
@@ -174,6 +176,7 @@ comprehensive_cleanup() {
   rm -rf ${INSTALL_DIR}
   rm -f ${BIN_DIR}/DAMX
   rm -f ${DESKTOP_FILE_DIR}/damx.desktop
+  rm -f "$MANAGER_ENTRY"
   rm -f ${ICON_DIR}/damx.png
 
   # Uninstall drivers if Linuwu-Sense folder exists
@@ -728,6 +731,73 @@ EOL
   return 0
 }
 
+# "Manage DAMX" in the menu: the graphical installer, only if GTK is available.
+# TryExec hides the entry if an older setup.sh removes the files but not this.
+create_manager_entry() {
+  /usr/bin/python3 -c 'import gi; gi.require_version("Gtk", "3.0")' 2>/dev/null || return 0
+
+  cat > "$MANAGER_ENTRY" << EOL
+[Desktop Entry]
+Name=Manage DAMX
+Name[fr]=Gérer DAMX
+Comment=Check, repair or uninstall DAMX
+Comment[fr]=Vérifier, réparer ou désinstaller DAMX
+Exec=${MANAGER_DIR}/DAMX-Installer
+TryExec=${MANAGER_DIR}/DAMX-Installer
+Icon=damx
+Terminal=false
+Type=Application
+Categories=Settings;System;
+Keywords=acer;nitro;install;uninstall;
+EOL
+}
+
+# Keep what is needed to repair or uninstall, so that the downloaded folder can
+# be deleted. The application and the daemon are already there: link to them.
+install_manager() {
+  [ -f DAMX-Installer ] || return 0
+
+  rm -rf "$MANAGER_DIR"
+  mkdir -p "$MANAGER_DIR/Linuwu-Sense/src" &&
+    cp setup.sh nitro-key-detection.sh DAMX-Installer "$MANAGER_DIR/" &&
+    chmod 755 "$MANAGER_DIR"/{setup.sh,nitro-key-detection.sh,DAMX-Installer} &&
+    cp Linuwu-Sense/{Makefile,dkms.conf,linuwu_sense.service} "$MANAGER_DIR/Linuwu-Sense/" &&
+    find Linuwu-Sense/src -maxdepth 1 -name '*.[ch]' ! -name '*.mod.c' \
+      -exec cp -t "$MANAGER_DIR/Linuwu-Sense/src/" {} + &&
+    ln -s ../gui "$MANAGER_DIR/DAMX-GUI" &&
+    ln -s ../daemon "$MANAGER_DIR/DAMX-Daemon" &&
+    create_manager_entry
+}
+
+# Started from the installed copy: this script removes that copy while it works,
+# so continue from a temporary one.
+continue_from_temp_copy() {
+  local temp_dir
+
+  if ! temp_dir=$(mktemp -d /var/tmp/damx-setup.XXXXXX) ||
+     ! cp -rL ./* "$temp_dir/"; then
+    [ "${1:-}" = "--batch" ] && echo "@@DAMX started"
+    echo -e "${RED}Error: Could not copy the installer to /var/tmp. Nothing was changed.${NC}"
+    rm -rf "$temp_dir"
+    exit 1
+  fi
+  exec "$temp_dir/setup.sh" "$@"
+}
+
+# If a repair failed after the removal, put the installer back for a new try.
+remove_temp_copy() {
+  local status=$? temp_dir=$PWD
+
+  cd /
+  if [ $status -ne 0 ] && [ "${1:-}" != uninstall ] && [ ! -d "$MANAGER_DIR" ]; then
+    mkdir -p "$INSTALL_DIR"
+    cp -r "$temp_dir" "$MANAGER_DIR"
+    chmod 755 "$MANAGER_DIR"
+    create_manager_entry
+  fi
+  rm -rf "$temp_dir"
+}
+
 # Some models (e.g. Nitro ANV16-42) do not send the button through the keyboard.
 # The EC reports it on a separate I2C HID device instead, for which the kernel
 # creates no key event, so it has to be read from hidraw. The hidraw number can
@@ -811,9 +881,7 @@ install_evtest() {
 configure_nitro_button_batch() {
   local config="" keep=$1
 
-  if [ -n "$SAVED_NITRO_CONF" ]; then
-    config=$SAVED_NITRO_CONF
-  elif [ -r /etc/damx/nitro_key.conf ]; then
+  if [ -r /etc/damx/nitro_key.conf ]; then
     config=$(cat /etc/damx/nitro_key.conf)
   fi
 
@@ -835,6 +903,7 @@ configure_nitro_button_batch() {
       elif [ -n "$CAPTURED_CODE" ]; then
         config="NITRO_KEY=$CAPTURED_CODE"
       fi
+      [ -n "$CAPTURED_REPORT$CAPTURED_CODE" ] && notify nitro-key-found
     fi
   fi
 
@@ -1034,14 +1103,19 @@ perform_install() {
   fi
 
   # If this is an update/reinstall, perform cleanup first
-  SAVED_NITRO_CONF=""
   if [ "$is_update" = true ]; then
+    local SAVED_NITRO_CONF=""
     notify step remove
     if [ "$BATCH" = true ] && [ -r /etc/damx/nitro_key.conf ]; then
       SAVED_NITRO_CONF=$(cat /etc/damx/nitro_key.conf)
     fi
     echo -e "${BLUE}Performing cleanup before installation...${NC}"
     comprehensive_cleanup
+    if [ -n "$SAVED_NITRO_CONF" ]; then
+      # Back at once: it must also survive a failure below
+      mkdir -p /etc/damx
+      echo "$SAVED_NITRO_CONF" > /etc/damx/nitro_key.conf
+    fi
     echo ""
   else
     # For fresh installs, still check for legacy installations
@@ -1073,6 +1147,8 @@ perform_install() {
   notify step app
   install_gui
   GUI_RESULT=$?
+
+  install_manager || echo -e "${YELLOW}Warning: \"Manage DAMX\" was not installed.${NC}"
 
   # Shown by the graphical installer at the next update
   echo "$SCRIPT_VERSION" > "${INSTALL_DIR}/version"
@@ -1252,6 +1328,16 @@ if [ -z "${SUDO_USER:-}" ] && [ -n "${PKEXEC_UID:-}" ]; then
   SUDO_USER=$(id -nu "$PKEXEC_UID")
   export SUDO_USER
 fi
+
+case "$PWD" in
+  "$MANAGER_DIR")
+    [ "${2:-}" = nitro-key ] || continue_from_temp_copy "$@"
+    ;;
+  /var/tmp/damx-setup.*)
+    # shellcheck disable=SC2064
+    trap "remove_temp_copy '${2:-}'" EXIT
+    ;;
+esac
 
 if [ "${1:-}" = "--batch" ]; then
   run_batch "${2:-}"
