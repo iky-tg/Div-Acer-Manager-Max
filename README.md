@@ -39,7 +39,7 @@
   Enable/disable Acer's startup animations and sounds
 
 * 🖼️ **Custom Boot Logo**
-  Set your own JPEG or GIF as the logo the firmware shows at power-on, or restore Acer's. It is copied to `\EFI\OEM\AcerLogo.gif` (or `.jpg`) on the EFI system partition, as the Windows app does, and shows while the boot animation is on
+  Set your own JPEG or GIF as the logo the firmware shows at power-on, or restore Acer's. It is copied to `\EFI\OEM\AcerLogo.gif` (or `.jpg`) on the EFI system partition, as the Windows app does, and shows while the boot animation is on. Prefer a JPEG: some owners report a PC stuck on the logo with a GIF, so DAMX warns first and offers to convert it
 
 * 💻 **Live System Info Display**
   Shows real-time performance profile, fan settings, calibration state, and more

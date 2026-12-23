@@ -12,6 +12,8 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using MsBox.Avalonia;
+using MsBox.Avalonia.Dto;
+using MsBox.Avalonia.Models;
 
 namespace DivAcerManagerMax;
 
@@ -1132,7 +1134,65 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             FileTypeFilter = [new FilePickerFileType("JPEG or GIF image") { Patterns = ["*.jpg", "*.jpeg", "*.gif"] }]
         });
         var path = files.Count > 0 ? files[0].TryGetLocalPath() : null;
-        if (path != null) await RunBootLogoAsync("set_boot_logo", path);
+        if (path != null) await SetBootLogoAsync(path);
+    }
+
+    /// <summary>
+    ///     Installs the image as the boot logo. For a GIF, asks first and offers to install a JPEG copy instead.
+    /// </summary>
+    private async Task SetBootLogoAsync(string path)
+    {
+        string? jpegPath = null;
+        try
+        {
+            if (BootLogoGif.IsGif(path))
+            {
+                var choice = await AskAboutGifAsync();
+                if (choice != ConvertGif && choice != UseGif) return;
+                if (choice == ConvertGif)
+                {
+                    jpegPath = Path.Combine(Path.GetTempPath(), $"damx-boot-logo-{Guid.NewGuid():N}.jpg");
+                    BootLogoGif.ConvertToJpeg(path, jpegPath);
+                }
+            }
+
+            await RunBootLogoAsync("set_boot_logo", jpegPath ?? path);
+        }
+        catch (Exception ex)
+        {
+            await ShowMessageBox("Boot Logo", $"The boot logo was not changed: {ex.Message}");
+        }
+        finally
+        {
+            if (jpegPath != null) File.Delete(jpegPath);
+        }
+    }
+
+    private const string ConvertGif = "Convert to JPEG";
+    private const string UseGif = "Use the GIF anyway";
+
+    /// <summary>
+    ///     Returns ConvertGif, UseGif, or anything else when the user backs out (Escape and closing the window included).
+    /// </summary>
+    private async Task<string> AskAboutGifAsync()
+    {
+        var box = MessageBoxManager.GetMessageBoxCustom(new MessageBoxCustomParams
+        {
+            ContentTitle = "GIF Boot Logo",
+            ContentMessage =
+                "Some Acer owners report that their PC froze on the logo at power-on, and no longer started, after they " +
+                "set a GIF. The cause is not known, and DAMX cannot tell whether your PC is affected.\n\n" +
+                "A still JPEG is the safer choice. DAMX can convert the first frame of this GIF; your file is not changed.",
+            ButtonDefinitions =
+            [
+                new ButtonDefinition { Name = ConvertGif, IsDefault = true },
+                new ButtonDefinition { Name = UseGif },
+                new ButtonDefinition { Name = "Cancel", IsCancel = true }
+            ],
+            MaxWidth = 560,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner
+        });
+        return await box.ShowWindowDialogAsync(this);
     }
 
     private async void RestoreBootLogoButton_OnClick(object? sender, RoutedEventArgs e)
