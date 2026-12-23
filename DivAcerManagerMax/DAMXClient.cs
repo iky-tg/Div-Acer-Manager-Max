@@ -388,9 +388,10 @@ public class DAMXClient : IDisposable
     /// </summary>
     /// <returns>
     ///     Custom: "gif" or "jpg" when a custom logo is set, "" for Acer's default. Hidden: the same for a custom logo
-    ///     that is switched off. Throws with the daemon's reason.
+    ///     that is switched off. Preview: path of an image of the current logo, "" if there is none. Throws with the
+    ///     daemon's reason.
     /// </returns>
-    public async Task<(string Custom, string Hidden)> BootLogoAsync(string command, string path = null)
+    public async Task<(string Custom, string Hidden, string Preview)> BootLogoAsync(string command, string path = null)
     {
         var parameters = path == null ? null : new Dictionary<string, object> { { "path", path } };
         var root = (await SendCommandAsync(command, parameters)).RootElement;
@@ -398,7 +399,8 @@ public class DAMXClient : IDisposable
             throw new InvalidOperationException(root.TryGetProperty("error", out var error) ? error.GetString() : "Unknown error");
         var data = root.GetProperty("data");
         return (data.GetProperty("custom").GetString() ?? "",
-            data.TryGetProperty("hidden", out var hidden) ? hidden.GetString() ?? "" : "");
+            data.TryGetProperty("hidden", out var hidden) ? hidden.GetString() ?? "" : "",
+            data.TryGetProperty("preview", out var preview) ? preview.GetString() ?? "" : "");
     }
 
     /// <summary>

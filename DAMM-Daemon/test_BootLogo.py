@@ -38,6 +38,9 @@ class BootLogoTest(unittest.TestCase):
             mock.patch.object(BootLogo, "mount_point", side_effect=lambda dev: self.esps[dev == "/dev/b"]),
             mock.patch.object(BootLogo, "panel_size", return_value=(1920, 1200)),
             mock.patch.object(BootLogo, "HIDDEN_DIR", os.path.join(tempfile.mkdtemp(), "bootlogo")),
+            mock.patch.object(BootLogo, "DEFAULT_COPY", os.path.join(tempfile.mkdtemp(), "damx", "default-logo.bmp")),
+            mock.patch.object(BootLogo, "RUN_DIR", os.path.join(tempfile.mkdtemp(), "damx")),
+            mock.patch.object(BootLogo, "BGRT_IMAGE", os.path.join(tempfile.mkdtemp(), "image")),
         ]
         for p in patches:
             p.start()
@@ -105,6 +108,37 @@ class BootLogoTest(unittest.TestCase):
             BootLogo.hide_logo()
             action()
             self.assertEqual(BootLogo.hidden_logo(), "")
+
+    def firmware_drew(self, data):
+        with open(BootLogo.BGRT_IMAGE, "wb") as f:
+            f.write(data)
+
+    def previewed(self):
+        path = BootLogo.preview()
+        if not path:
+            return None
+        self.assertEqual(os.stat(path).st_mode & 0o777, 0o644)
+        with open(path, "rb") as f:
+            return f.read()
+
+    def test_preview(self):
+        self.assertIsNone(self.previewed(), "Acer's logo is not known yet")
+        self.firmware_drew(b"BMacer")
+        BootLogo.save_default_logo()
+        self.assertEqual(self.previewed(), b"BMacer")
+        self.set(GIF)
+        self.assertEqual(self.previewed(), GIF)
+        BootLogo.hide_logo()
+        self.assertEqual(self.previewed(), b"BMacer")
+
+    def test_custom_logo_is_not_saved_as_the_default(self):
+        self.set(GIF)
+        os.remove(os.path.join(BootLogo.RUN_DIR, "boot-logo-changed"))  # a reboot
+        self.firmware_drew(b"BMcustom")
+        BootLogo.save_default_logo()
+        BootLogo.hide_logo()
+        BootLogo.save_default_logo()  # the daemon restarts, but this boot showed the custom logo
+        self.assertIsNone(self.previewed())
 
     def test_no_esp(self):
         with mock.patch.object(BootLogo, "esp_devices", return_value=[]):
