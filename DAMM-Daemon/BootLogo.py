@@ -15,6 +15,9 @@ from typing import List, Optional, Tuple
 ESP_TYPE = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
 NAMES = ("AcerLogo.gif", "AcerLogo.jpg")
 HIDDEN_DIR = "/var/lib/damx/bootlogo"  # keeps the custom logo while it is switched off
+DEFAULT_COPY = "/var/lib/damx/default-logo.bmp"  # Acer's logo, saved after a boot that showed it
+RUN_DIR = "/run/damx"  # emptied at each boot
+BGRT_IMAGE = "/sys/firmware/acpi/bgrt/image"  # the logo the firmware drew at this boot
 MAX_BYTES = 35_000_000  # NitroSense's limit
 KEEP_FREE = 16 * 1024 * 1024  # room for kernel and bootloader updates
 WRONG_FORMAT = "Only JPEG or GIF images under 35 MB with less than 32-bit color are supported"
@@ -154,6 +157,9 @@ def set_logo(path: str, uid: int) -> None:
 
 
 def write_all(kind: Optional[str], data: bytes) -> None:
+    # From here on the ESP no longer tells which logo this boot showed: see save_default_logo()
+    os.makedirs(RUN_DIR, exist_ok=True)
+    open(os.path.join(RUN_DIR, "boot-logo-changed"), "w").close()
     errors = each_esp(lambda esp: write_logo(esp, kind, data))
     if errors:
         raise ValueError("; ".join(errors))
@@ -228,3 +234,47 @@ def current_logo() -> str:
 
     each_esp(look)
     return found[0] if found else ""
+
+
+def save_default_logo() -> None:
+    """Keeps a copy of Acer's logo for preview(). It is inside the firmware, so the only source is the image the
+    firmware hands over after drawing it: usable when this boot had no custom logo. Call it when the daemon starts."""
+    if os.path.exists(os.path.join(RUN_DIR, "boot-logo-changed")) or not os.path.exists(BGRT_IMAGE) or current_logo():
+        return
+    with open(BGRT_IMAGE, "rb") as f:
+        data = f.read(MAX_BYTES)
+    if data[:2] == b"BM":
+        write_public(DEFAULT_COPY, data)
+
+
+def write_public(path: str, data: bytes) -> None:
+    """Writes a file every user can read, in one step so that nobody sees half of it."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd, new = tempfile.mkstemp(dir=os.path.dirname(path))
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.chmod(new, 0o644)
+        os.replace(new, path)
+    except OSError:
+        os.remove(new)
+        raise
+
+
+def preview() -> str:
+    """Path of an image of the current logo that the GUI can read (the ESP is often root-only), else ''."""
+    found = []
+
+    def read(esp):
+        for name in NAMES:
+            path = os.path.join(esp, "EFI", "OEM", name)
+            if not found and os.path.exists(path):
+                with open(path, "rb") as f:
+                    found.append(f.read(MAX_BYTES))
+
+    each_esp(read)
+    if not found:
+        return DEFAULT_COPY if os.path.exists(DEFAULT_COPY) else ""
+    path = os.path.join(RUN_DIR, "boot-logo")
+    write_public(path, found[0])
+    return path

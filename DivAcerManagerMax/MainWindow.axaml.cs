@@ -10,6 +10,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
@@ -351,7 +352,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                     "Show your own logo at power-on, or Acer's when unchecked");
                 SetText(nameScope.Find<TextBlock>("BootLogoSubtitleText"), "Image");
                 SetText(nameScope.Find<TextBlock>("BootLogoDescriptionText"),
-                    "JPEG or GIF, under 35 MB, at most 40% of the screen resolution.");
+                    "JPEG (recommended) or GIF, under 35 MB, at most 40% of the screen resolution.");
                 if (_bootAnimAndSoundCheckBox != null) _bootAnimAndSoundCheckBox.Content = "Show custom boot logo";
             }
         }
@@ -1098,7 +1099,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var status = this.FindControl<TextBlock>("BootLogoStatusText");
         try
         {
-            var (custom, hidden) = await _client.BootLogoAsync(command, path);
+            var (custom, hidden, preview) = await _client.BootLogoAsync(command, path);
+            ShowBootLogoPreview(preview, custom);
             if (status != null)
                 status.Text = custom != "" ? $"Current logo: custom ({custom.ToUpperInvariant()})"
                     : hidden != "" ? $"Current logo: Acer default (your {hidden.ToUpperInvariant()} is kept)"
@@ -1122,6 +1124,32 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             await ShowMessageBox("Boot Logo", $"The boot logo was not changed: {ex.Message}");
             if (_isConnected) await RunBootLogoAsync("get_boot_logo");
         }
+    }
+
+    /// <summary>
+    ///     Shows the current logo next to its settings, or its name when there is no image of it.
+    /// </summary>
+    private void ShowBootLogoPreview(string path, string custom)
+    {
+        var image = this.FindControl<Image>("BootLogoPreviewImage");
+        var text = this.FindControl<TextBlock>("BootLogoPreviewText");
+        if (image == null || text == null) return;
+
+        Bitmap? bitmap = null;
+        try
+        {
+            if (path != "") bitmap = new Bitmap(path);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Cannot preview the boot logo: {ex.Message}");
+        }
+
+        var previous = image.Source as Bitmap;
+        image.Source = bitmap;
+        previous?.Dispose();
+        text.Text = custom != "" ? "No preview" : "Acer default";
+        text.IsVisible = bitmap == null;
     }
 
     private async void ChooseBootLogoButton_OnClick(object? sender, RoutedEventArgs e)

@@ -1232,6 +1232,15 @@ class DaemonServer:
             except:
                 pass
 
+    @staticmethod
+    def _boot_logo_preview() -> str:
+        """The preview is a bonus: without it, the logo itself was still read or changed"""
+        try:
+            return BootLogo.preview()
+        except (OSError, subprocess.SubprocessError) as e:
+            log.warning(f"No boot logo preview: {e}")
+            return ""
+
     def process_command(self, command: str, params: Dict, uid: int = 0) -> Dict:
         """Process a command from the client"""
         log.info(f"Processing command: {command} with params: {params}")
@@ -1480,7 +1489,8 @@ class DaemonServer:
                     elif command == "hide_boot_logo":
                         BootLogo.hide_logo()
                     return {"success": True, "data": {"custom": BootLogo.current_logo(),
-                                                      "hidden": BootLogo.hidden_logo()}}
+                                                      "hidden": BootLogo.hidden_logo(),
+                                                      "preview": self._boot_logo_preview()}}
                 except (ValueError, OSError, subprocess.SubprocessError) as e:
                     log.error(f"Boot logo: {e}")
                     return {"success": False, "error": str(e)}
@@ -1748,6 +1758,11 @@ class DAMXDaemon:
         #         log.info("Keyboard monitoring started successfully")
         #     else:
         #         log.warning("Failed to start keyboard monitoring")
+
+        try:
+            BootLogo.save_default_logo()
+        except (OSError, subprocess.SubprocessError) as e:
+            log.warning(f"Could not save Acer's boot logo: {e}")
 
         # Set up and run the server
         try:
