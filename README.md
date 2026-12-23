@@ -1,3 +1,47 @@
+> [!NOTE]
+> **This is a modified (unofficial) version of [Div Acer Manager Max](https://github.com/PXDiv/Div-Acer-Manager-Max) (DAMX) by PXDiv, for the Acer Nitro V 16 AI (ANV16-42).**
+> It is not the original software and is not supported by its author. Please report problems with this fork [here](https://github.com/iky-tg/Div-Acer-Manager-Max/issues), not on the original project. For any other model, use the [official version](https://github.com/PXDiv/Div-Acer-Manager-Max/releases).
+
+## What this fork adds
+
+Current version: **1.1.0-anv16-42.3**, based on DAMX **1.1.0-pre**.
+
+On the ANV16-42:
+
+- **Model detected** without forcing `nitro_v4`.
+- **NitroSense button**: opens DAMX.
+- **Mode key**: changes the thermal profile, and DAMX follows it.
+- **Thermal profile kept** after a reboot.
+- **Boot logo switch**: a check box shows or hides your custom boot logo. The LCD override and boot animation options, which do nothing on this model, are hidden.
+- **Boot logo preview**: the current logo, yours or Acer's, shows next to its settings.
+- **GIF warning**: some Acer owners report a PC stuck on the logo at power-on after setting a GIF. DAMX warns you first and can convert the GIF to a still JPEG.
+
+## Install this fork
+
+1. Remove any `nitro_v4` setting you added in `/etc/modprobe.d/`.
+2. Download the `DAMX-…-anv16-42….tar.xz` file from the [releases of this fork](https://github.com/iky-tg/Div-Acer-Manager-Max/releases) and extract it.
+3. Open a terminal in the extracted folder and run:
+
+   ```bash
+   sudo ./setup.sh
+   ```
+
+4. Press the NitroSense button when asked.
+
+Tested on one ANV16-42 with Linux Mint 22.3, kernel 7.0.0-56 and Secure Boot off. Not tested with Secure Boot on, on other distributions, or with tuned (Fedora). The driver does not build on kernel 6.8.
+
+Sources: [app](https://github.com/iky-tg/Div-Acer-Manager-Max/tree/release-anv16-42), [driver](https://github.com/iky-tg/Div-Linuwu-Sense/tree/anv16-42-support).
+
+## About this fork
+
+I am not an experienced developer: these changes were written with the help of Claude (an AI assistant), then tested on my own laptop.
+All credit for DAMX itself goes to its author, PXDiv, and to the developers of the Linuwu Sense drivers. The original license (GPL-3.0) applies.
+
+---
+
+> [!IMPORTANT]
+> Everything below is the original DAMX README. Its download links and installation guide are for the **official version**, not this fork.
+
 <p align="center">
   <img src="https://github.com/user-attachments/assets/6d383e82-8221-438b-9d6d-a19e998fcc59" alt="icon" width="80" style="vertical-align: middle;">
 </p>
