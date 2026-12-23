@@ -18,7 +18,7 @@ namespace DivAcerManagerMax;
 
 public partial class MainWindow : Window, INotifyPropertyChanged
 {
-    private const string ProjectVersion = "1.1.0-anv16-42.1";
+    private const string ProjectVersion = "1.1.0-anv16-42.2";
     private const string DefaultEffectColor = "#0078D7";
     private const string DefaultZone1Color = "#4287f5";
     private const string DefaultZone2Color = "#ff5733";
@@ -784,7 +784,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void UpdatesButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        Process.Start(new ProcessStartInfo("xdg-open", "https://github.com/PXDiv/Div-Acer-Manager-Max/releases")
+        Process.Start(new ProcessStartInfo("xdg-open", "https://github.com/iky-tg/Div-Acer-Manager-Max/releases")
             { UseShellExecute = true });
     }
 
@@ -796,7 +796,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void IssuePageButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        Process.Start(new ProcessStartInfo("xdg-open", "https://github.com/PXDiv/Div-Acer-Manager-Max/issues")
+        Process.Start(new ProcessStartInfo("xdg-open", "https://github.com/iky-tg/Div-Acer-Manager-Max/issues")
             { UseShellExecute = true });
     }
 
