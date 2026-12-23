@@ -4,7 +4,7 @@
 
 ## What this fork adds
 
-Current version: **1.1.0-anv16-42.3**, based on DAMX **1.1.0-pre**.
+Current version: **1.1.0-anv16-42.4**, based on DAMX **1.1.0-pre**.
 
 On the ANV16-42:
 
@@ -12,6 +12,7 @@ On the ANV16-42:
 - **NitroSense button**: opens DAMX.
 - **Mode key**: changes the thermal profile, and DAMX follows it.
 - **Thermal profile kept** after a reboot.
+- **System tray icon**: shows the active thermal profile, with the colour of the mode key, and changes it from its menu. It can start with your session, without the window (off by default), and warns you when the Acer driver is not active. Closing the window keeps the icon; "Quit" in its menu ends DAMX.
 - **Boot logo switch**: a check box shows or hides your custom boot logo. The LCD override and boot animation options, which do nothing on this model, are hidden.
 - **Boot logo preview**: the current logo, yours or Acer's, shows next to its settings.
 - **GIF warning**: some Acer owners report a PC stuck on the logo at power-on after setting a GIF. DAMX warns you first and can convert the GIF to a still JPEG.
@@ -20,7 +21,7 @@ On the ANV16-42:
 
 1. Remove any `nitro_v4` setting you added in `/etc/modprobe.d/`.
 2. Download the `DAMX-…-anv16-42….tar.xz` file from the [releases of this fork](https://github.com/iky-tg/Div-Acer-Manager-Max/releases) and extract it.
-3. Open a terminal in the extracted folder and run:
+3. Open a terminal in the extracted folder and run the command below (choose 4 to update):
 
    ```bash
    sudo ./setup.sh
