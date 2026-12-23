@@ -210,6 +210,8 @@ public partial class Dashboard : UserControl, INotifyPropertyChanged
 
     private void RefreshDynamicMetrics(object? sender, EventArgs e)
     {
+        // Nobody sees the metrics, and reading them would keep the NVIDIA GPU awake
+        if (MainWindow.AppState.IsWindowHidden) return;
         RefreshDynamicMetricsAsync();
     }
 

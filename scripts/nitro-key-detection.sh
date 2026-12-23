@@ -155,15 +155,12 @@ watch_button() {
 }
 
 watch_button | while read -r _line; do
-    if ! pgrep -f "/opt/damx/gui/DivAcerManagerMax" > /dev/null; then
-        sudo -u "$TARGET_USER" \
-            DISPLAY="$DISPLAY" \
-            WAYLAND_DISPLAY="$WAYLAND_DISPLAY" \
-            XAUTHORITY="$XAUTHORITY" \
-            XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
-            DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
-            DAMX &
-    else
-        echo "Interface is already running!"
-    fi
+    # If DAMX already runs, this shows its window, which may be hidden in the tray.
+    sudo -u "$TARGET_USER" \
+        DISPLAY="$DISPLAY" \
+        WAYLAND_DISPLAY="$WAYLAND_DISPLAY" \
+        XAUTHORITY="$XAUTHORITY" \
+        XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
+        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+        DAMX &
 done

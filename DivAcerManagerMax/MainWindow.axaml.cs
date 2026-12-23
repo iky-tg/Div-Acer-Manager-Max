@@ -118,6 +118,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         DataContext = this;
         _client = new DAMXClient();
         Loaded += MainWindow_Loaded;
+        Closing += MainWindow_Closing;
     }
 
     public bool IsCalibrating
@@ -131,8 +132,25 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         AvaloniaXamlLoader.Load(this);
     }
 
+    private void MainWindow_Closing(object sender, WindowClosingEventArgs e)
+    {
+        if (e.CloseReason != WindowCloseReason.WindowClosing || !DamxTrayIcon.IsTrayAvailable()) return;
+
+        e.Cancel = true;
+        Hide();
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == IsVisibleProperty) AppState.IsWindowHidden = !IsVisible;
+    }
+
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        // Raised again if the window is shown after being hidden in the tray
+        if (_profileTimer != null) return;
+
         BindControls();
         AttachEventHandlers();
         InitializeAsync();
@@ -1628,6 +1646,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     public static class AppState
     {
         public static bool DevMode { get; set; }
+        public static bool IsWindowHidden { get; set; }
     }
 
     #region INotifyPropertyChanged

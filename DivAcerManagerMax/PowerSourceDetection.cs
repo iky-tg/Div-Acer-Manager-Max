@@ -8,22 +8,21 @@ using Avalonia.Threading;
 
 public class PowerSourceDetection
 {
-    private readonly List<string> _possiblePowerSupplyPaths;
+    // Common paths for power supply status on Linux systems
+    private static readonly List<string> PossiblePowerSupplyPaths = new()
+    {
+        "/sys/class/power_supply/AC/online",
+        "/sys/class/power_supply/ACAD/online",
+        "/sys/class/power_supply/ADP1/online",
+        "/sys/class/power_supply/AC0/online"
+    };
+
     private readonly Timer _powerSourceCheckTimer;
     private readonly ToggleSwitch _powerToggleSwitch;
 
     public PowerSourceDetection(ToggleSwitch powerToggleSwitch)
     {
         _powerToggleSwitch = powerToggleSwitch;
-
-        // Common paths for power supply status on Linux systems
-        _possiblePowerSupplyPaths = new List<string>
-        {
-            "/sys/class/power_supply/AC/online",
-            "/sys/class/power_supply/ACAD/online",
-            "/sys/class/power_supply/ADP1/online",
-            "/sys/class/power_supply/AC0/online"
-        };
 
         // Initialize and start the timer to check power source every 5 seconds
         _powerSourceCheckTimer = new Timer(5000);
@@ -49,7 +48,7 @@ public class PowerSourceDetection
         Dispatcher.UIThread.InvokeAsync(() => { _powerToggleSwitch.IsChecked = isPluggedIn.Value; });
     }
 
-    private bool? IsLaptopPluggedIn()
+    public static bool? IsLaptopPluggedIn()
     {
         var onlineStatuses = new List<bool>();
 
@@ -93,7 +92,7 @@ public class PowerSourceDetection
             if (onlineStatuses.Count > 0) return onlineStatuses.Contains(true);
 
             // Keep compatibility with systems that expose online without type.
-            foreach (var path in _possiblePowerSupplyPaths)
+            foreach (var path in PossiblePowerSupplyPaths)
                 if (File.Exists(path))
                 {
                     var status = File.ReadAllText(path).Trim();
@@ -121,7 +120,7 @@ public class PowerSourceDetection
         }
     }
 
-    private bool? CheckUsingUPower()
+    private static bool? CheckUsingUPower()
     {
         try
         {
@@ -149,7 +148,7 @@ public class PowerSourceDetection
         }
     }
 
-    private bool? CheckUsingLsAcpi()
+    private static bool? CheckUsingLsAcpi()
     {
         try
         {

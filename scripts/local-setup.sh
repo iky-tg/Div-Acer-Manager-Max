@@ -123,6 +123,12 @@ cleanup_legacy_installation() {
   return 0
 }
 
+# DAMX may run without a window, in the system tray: stop it before its files
+# are replaced or removed.
+stop_gui() {
+  pkill -f "^${INSTALL_DIR}/gui/DivAcerManagerMax" 2>/dev/null || true
+}
+
 # Function to perform comprehensive cleanup for uninstall/reinstall
 comprehensive_cleanup() {
   echo -e "${YELLOW}Performing comprehensive cleanup...${NC}"
@@ -146,6 +152,8 @@ comprehensive_cleanup() {
 
   # Clean up nitro key detection service
   cleanup_nitro_service
+
+  stop_gui
 
   # Clean up legacy installations
   cleanup_legacy_installation
@@ -629,8 +637,10 @@ install_gui() {
   # Create installation directory
   mkdir -p ${INSTALL_DIR}/gui
 
+  stop_gui
+
   # Copy GUI files
-  cp -rf DAMX-GUI/* ${INSTALL_DIR}/gui/
+  cp -rf --remove-destination DAMX-GUI/* ${INSTALL_DIR}/gui/
   chmod +x ${INSTALL_DIR}/gui/DivAcerManagerMax
 
   # Create icon directory if it doesn't exist
@@ -967,6 +977,12 @@ perform_install() {
 uninstall() {
   echo -e "${YELLOW}Uninstalling DAMX Suite...${NC}"
   comprehensive_cleanup
+
+  # Start at login, set from the tray icon. An update keeps it.
+  local user_home
+  user_home=$(getent passwd "$(detect_desktop_user)" | cut -d: -f6)
+  [ -n "$user_home" ] && rm -f "$user_home/.config/autostart/damx.desktop"
+
   echo -e "${GREEN}DAMX Suite uninstalled successfully!${NC}"
   pause
   return 0

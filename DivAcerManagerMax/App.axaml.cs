@@ -1,14 +1,18 @@
 using System.Linq;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
 
 namespace DivAcerManagerMax;
 
 public class App : Application
 {
+    private DamxTrayIcon? _trayIcon;
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -22,9 +26,31 @@ public class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.MainWindow = new MainWindow();
+        {
+            // The tray icon stays when the window is closed; its Quit entry ends DAMX
+            desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            _trayIcon = new DamxTrayIcon(() => ShowMainWindow(desktop), () => desktop.Shutdown());
+            SingleInstance.Listen(() => Dispatcher.UIThread.Post(() => ShowMainWindow(desktop)));
 
+            if (desktop.Args?.Contains(Autostart.MinimizedArgument) != true)
+                ShowMainWindow(desktop);
+        }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static void ShowMainWindow(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        if (desktop.MainWindow == null)
+        {
+            desktop.MainWindow = new MainWindow();
+            // Only happens without a system tray, otherwise the window hides itself
+            desktop.MainWindow.Closed += (_, _) => desktop.Shutdown();
+        }
+
+        desktop.MainWindow.Show();
+        if (desktop.MainWindow.WindowState == WindowState.Minimized)
+            desktop.MainWindow.WindowState = WindowState.Normal;
+        desktop.MainWindow.Activate();
     }
 }
