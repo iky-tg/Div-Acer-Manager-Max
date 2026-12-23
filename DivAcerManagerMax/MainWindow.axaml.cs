@@ -21,7 +21,7 @@ namespace DivAcerManagerMax;
 
 public partial class MainWindow : Window, INotifyPropertyChanged
 {
-    private const string ProjectVersion = "1.1.0-anv16-42.4";
+    private const string ProjectVersion = "1.1.0-anv16-42.5";
     private const string DefaultEffectColor = "#0078D7";
     private const string DefaultZone1Color = "#4287f5";
     private const string DefaultZone2Color = "#ff5733";
@@ -286,6 +286,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         // System settings handlers
         if (_backlightTimeoutCheckBox != null) _backlightTimeoutCheckBox.Click += BacklightTimeoutCheckBox_Click;
         if (_lcdOverrideCheckBox != null) _lcdOverrideCheckBox.Click += LcdOverrideCheckBox_Click;
+        Activated += async (_, _) => await RefreshNitroButtonAsync();
         if (_bootAnimAndSoundCheckBox != null) _bootAnimAndSoundCheckBox.Click += BootSoundCheckBox_Click;
     }
 
@@ -558,6 +559,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (!HasBootLogoSwitch)
             SetCheckBox(_bootAnimAndSoundCheckBox, IsEnabledSetting(_settings.BootAnimationSound));
         SetCheckBox(_lcdOverrideCheckBox, IsEnabledSetting(_settings.LcdOverride));
+        ShowNitroButton(_settings.NitroButton);
 
         if (_usbChargingComboBox != null)
             _usbChargingComboBox.SelectedIndex = GetUsbChargingIndex(_settings.UsbCharging);
@@ -1137,6 +1139,50 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (_isConnected && sender is CheckBox checkBox)
             await _client.SetLcdOverrideAsync(checkBox.IsChecked ?? false);
+    }
+
+    private void ShowNitroButton(NitroButtonSettings? button)
+    {
+        var card = this.FindControl<Border>("NitroButtonControls");
+        var toggle = this.FindControl<ToggleSwitch>("NitroButtonToggleSwitch");
+        if (card == null || toggle == null) return;
+
+        card.IsVisible = button != null;
+        toggle.IsEnabled = button?.Configured ?? false;
+        toggle.IsChecked = button?.Enabled ?? false;
+        SetText(this.FindControl<TextBlock>("NitroButtonDescriptionText"), toggle.IsEnabled
+            ? "Open DAMX with the NitroSense / PredatorSense key of the keyboard"
+            : "The key is not set up. Open \"Manage DAMX\" from the applications menu to set it up.");
+    }
+
+    private async void NitroButtonToggleSwitch_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (!_isConnected || sender is not ToggleSwitch toggle) return;
+        try
+        {
+            ShowNitroButton(await _client.NitroButtonAsync(toggle.IsChecked ?? false));
+        }
+        catch (Exception ex)
+        {
+            await ShowMessageBox("NitroSense Key", $"The key was not changed: {ex.Message}");
+            await RefreshNitroButtonAsync();
+        }
+    }
+
+    /// <summary>
+    ///     "Manage DAMX" can set up or remove the key while this window is open.
+    /// </summary>
+    private async Task RefreshNitroButtonAsync()
+    {
+        if (!_isConnected || _settings?.NitroButton == null) return;
+        try
+        {
+            ShowNitroButton(await _client.NitroButtonAsync());
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Could not read the NitroSense key setting: {ex.Message}");
+        }
     }
 
     private async void BootSoundCheckBox_Click(object sender, RoutedEventArgs e)

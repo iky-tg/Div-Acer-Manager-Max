@@ -404,6 +404,21 @@ public class DAMXClient : IDisposable
     }
 
     /// <summary>
+    ///     The NitroSense / PredatorSense button that opens DAMX. Switches it on or off when enabled is given. Throws
+    ///     with the daemon's reason.
+    /// </summary>
+    public async Task<NitroButtonSettings> NitroButtonAsync(bool? enabled = null)
+    {
+        var root = (enabled == null
+            ? await SendCommandAsync("get_nitro_button")
+            : await SendCommandAsync("set_nitro_button", new Dictionary<string, object> { { "enabled", enabled } }))
+            .RootElement;
+        if (!root.GetProperty("success").GetBoolean())
+            throw new InvalidOperationException(root.TryGetProperty("error", out var error) ? error.GetString() : "Unknown error");
+        return root.GetProperty("data").Deserialize<NitroButtonSettings>();
+    }
+
+    /// <summary>
     ///     Set LCD override
     /// </summary>
     /// <param name="enabled">Enable or disable LCD override</param>
@@ -606,6 +621,9 @@ public class DAMXSettings
 
     [JsonPropertyName("fan_speed")] public FanSpeedSettings FanSpeed { get; set; } = new();
 
+    // null: the daemon is older than this setting
+    [JsonPropertyName("nitro_button")] public NitroButtonSettings? NitroButton { get; set; }
+
     [JsonPropertyName("lcd_override")] public string LcdOverride { get; set; } = "0";
 
     [JsonPropertyName("usb_charging")] public string UsbCharging { get; set; } = "0";
@@ -618,6 +636,13 @@ public class DAMXSettings
 
     [JsonPropertyName("modprobe_parameter")]
     public string ModprobeParameter { get; set; } = "";
+}
+
+public class NitroButtonSettings
+{
+    [JsonPropertyName("configured")] public bool Configured { get; set; }
+
+    [JsonPropertyName("enabled")] public bool Enabled { get; set; }
 }
 
 public class ThermalProfileSettings

@@ -154,7 +154,13 @@ watch_button() {
     done
 }
 
+# Switched off in DAMX: read at each press, so that it applies at once.
+button_disabled() {
+    grep -qs '^NITRO_DISABLED=1' /etc/damx/nitro_key.conf
+}
+
 watch_button | while read -r _line; do
+    button_disabled && continue
     # If DAMX already runs, this shows its window, which may be hidden in the tray.
     sudo -u "$TARGET_USER" \
         DISPLAY="$DISPLAY" \

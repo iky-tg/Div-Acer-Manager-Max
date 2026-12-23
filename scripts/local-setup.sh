@@ -877,15 +877,16 @@ install_evtest() {
 }
 
 # For the graphical installer. An update keeps the button already configured;
-# when nothing is pressed, the previous configuration stays.
+# never asks: without configuration, the user skipped or removed the button.
+# When nothing is pressed, the previous configuration stays.
 configure_nitro_button_batch() {
-  local config="" keep=$1
+  local config="" when=$1
 
   if [ -r /etc/damx/nitro_key.conf ]; then
     config=$(cat /etc/damx/nitro_key.conf)
   fi
 
-  if [ -z "$config" ] || [ "$keep" != keep ]; then
+  if [ "$when" = nitro-key ] || { [ "$when" = install ] && [ -z "$config" ]; }; then
     DEVICE=$(grep -A 5 -B 5 "AT Translated Set 2 keyboard" /proc/bus/input/devices | grep -m 1 "event" | sed 's/.*event\([0-9]\+\).*/\/dev\/input\/event\1/')
     HID_DEVICE=$(find_nitro_hidraw)
     if [ -n "$DEVICE" ]; then
@@ -1155,7 +1156,11 @@ perform_install() {
 
   #Setup NitroButton shortcut
   if [ "$BATCH" = true ]; then
-    configure_nitro_button_batch keep
+    if [ "$is_update" = true ]; then
+      configure_nitro_button_batch update
+    else
+      configure_nitro_button_batch install
+    fi
   else
     configure_nitro_button
   fi
@@ -1287,7 +1292,8 @@ main_menu() {
 }
 
 # Without a terminal, for the graphical installer:
-#   setup.sh --batch install|install-no-drivers|update|uninstall|nitro-key
+#   setup.sh --batch install|install-no-drivers|update|uninstall
+#   setup.sh --batch nitro-key|nitro-key-remove
 run_batch() {
   BATCH=true
   export DEBIAN_FRONTEND=noninteractive
@@ -1309,7 +1315,11 @@ run_batch() {
       notify step remove
       uninstall
       ;;
-    nitro-key) configure_nitro_button_batch ;;
+    nitro-key) configure_nitro_button_batch nitro-key ;;
+    nitro-key-remove)
+      cleanup_nitro_service
+      systemctl daemon-reload
+      ;;
     *)
       echo "Unknown action: $1"
       return 1
@@ -1331,7 +1341,7 @@ fi
 
 case "$PWD" in
   "$MANAGER_DIR")
-    [ "${2:-}" = nitro-key ] || continue_from_temp_copy "$@"
+    [[ "${2:-}" == nitro-key* ]] || continue_from_temp_copy "$@"
     ;;
   /var/tmp/damx-setup.*)
     # shellcheck disable=SC2064

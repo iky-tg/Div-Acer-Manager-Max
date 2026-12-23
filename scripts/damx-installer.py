@@ -59,7 +59,9 @@ FR = {
     "Also install the Acer driver (recommended)": "Installer aussi le pilote Acer (recommandé)",
     "This is not an Acer computer: DAMX will not work on it.":
         "Ce n'est pas un ordinateur Acer : DAMX n'y fonctionnera pas.",
-    "Set up the NitroSense key…": "Configurer la touche NitroSense…",
+    "Set up the key…": "Configurer la touche…",
+    "Remove the assignment": "Supprimer l'affectation",
+    "Turned off in DAMX": "Désactivée dans DAMX",
     "Install": "Installer",
     "Update": "Mettre à jour",
     "Reinstall": "Réinstaller",
@@ -253,6 +255,7 @@ class Installer(Gtk.Window):
         "update": ("prepare", "remove", "driver", "daemon", "app"),
         "uninstall": ("remove",),
         "nitro-key": (),
+        "nitro-key-remove": (),
     }
 
     def __init__(self):
@@ -346,14 +349,22 @@ class Installer(Gtk.Window):
     def state_rows(self):
         def row(name, ok, yes, no):
             return (_(name), _(yes if ok else no), "damx-ok" if ok else "damx-bad")
-        key = (os.path.exists("/etc/damx/nitro_key.conf")
-               and service_active("nitro-key-detection.service"))
         return [
             row("Acer driver", os.path.isdir("/sys/module/linuwu_sense"), "Active", "Not active"),
             row("DAMX service", service_active("damx-daemon.service"), "Active", "Not active"),
-            (_("NitroSense key"), _("Configured" if key else "Not configured"),
-             "damx-ok" if key else None),
+            self.key_row(),
         ]
+
+    @staticmethod
+    def key_row():
+        if "NITRO_DISABLED=1" in read("/etc/damx/nitro_key.conf"):
+            state, style = "Turned off in DAMX", None
+        elif (os.path.exists("/etc/damx/nitro_key.conf")
+              and service_active("nitro-key-detection.service")):
+            state, style = "Configured", "damx-ok"
+        else:
+            state, style = "Not configured", None
+        return _("NitroSense key"), _(state), style
 
     # --- Screens ---
 
@@ -377,10 +388,15 @@ class Installer(Gtk.Window):
                         _("Version {}").format(version) if same else
                         _("Installed: {}  →  new: {}").format(current or _("earlier version"), version))
             self.table(body, self.state_rows())
-            key = Gtk.Button(label=_("Set up the NitroSense key…"),
-                             halign=Gtk.Align.START)
+            box = Gtk.Box(spacing=10)
+            key = Gtk.Button(label=_("Set up the key…"))
             key.connect("clicked", lambda *a: self.start("nitro-key"))
-            body.pack_start(key, False, False, 0)
+            box.pack_start(key, False, False, 0)
+            if os.path.exists("/etc/damx/nitro_key.conf"):
+                remove = Gtk.Button(label=_("Remove the assignment"))
+                remove.connect("clicked", lambda *a: self.start("nitro-key-remove"))
+                box.pack_start(remove, False, False, 0)
+            body.pack_start(box, False, False, 0)
         else:
             driver = Gtk.CheckButton(label=_("Also install the Acer driver (recommended)"), active=True)
             body = self.page(None, (
@@ -418,7 +434,7 @@ class Installer(Gtk.Window):
     def progress(self):
         body = self.page(None, (_("Please wait…"), None, None))
         title = {"update": "Repairing…" if MANAGER else "Updating…", "uninstall": "Uninstalling…",
-                 "nitro-key": "NitroSense key"}.get(self.action, "Installing…")
+                 "nitro-key": "NitroSense key", "nitro-key-remove": "NitroSense key"}.get(self.action, "Installing…")
         self.header(body, _(title), _("Do not turn off the computer" if self.begun
                                       else "Waiting for your password…"))
         steps = self.ACTION_STEPS[self.action]
@@ -659,6 +675,8 @@ class Installer(Gtk.Window):
             self.mok(False)
         elif self.outcome == "cancelled" or (status == 126 and not self.begun):
             self.home()  # "Later", or password window closed
+        elif status == 0 and self.action == "nitro-key-remove":
+            self.home()  # which shows the new state
         elif status == 0:
             self.done()
         elif not self.begun:

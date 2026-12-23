@@ -564,6 +564,18 @@
                         <StackPanel Margin="10,0,20,0">
                             <TextBlock Text="System Settings" Classes="SectionHeader" />
 
+                            <!-- NitroSense Key -->
+                            <Border Classes="Card" x:Name="NitroButtonControls" IsVisible="False">
+                                <StackPanel>
+                                    <TextBlock Text="NitroSense Key" Classes="SubHeader" />
+                                    <TextBlock x:Name="NitroButtonDescriptionText" Opacity="0.7"
+                                               TextWrapping="Wrap" Margin="0 0 0 10" />
+
+                                    <ToggleSwitch x:Name="NitroButtonToggleSwitch" OnContent="On" OffContent="Off"
+                                                  Click="NitroButtonToggleSwitch_OnClick" />
+                                </StackPanel>
+                            </Border>
+
                             <!-- LCD Override -->
                             <Border Classes="Card" x:Name="LcdOverrideControls">
                                 <StackPanel>

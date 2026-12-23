@@ -24,6 +24,7 @@ from pathlib import Path
 from enum import Enum
 from PowerSourceDetection import PowerSourceDetector 
 import BootLogo
+import NitroButton
 import ProfileRestore
 import ProfileSync
 from typing import Dict, List, Tuple, Set, Optional
@@ -1052,7 +1053,8 @@ class DAMXManager:
             "available_features": list(self.available_features),
             "version": VERSION,
             "driver_version": self.get_driver_version(),
-            "modprobe_parameter": self.current_modprobe_param
+            "modprobe_parameter": self.current_modprobe_param,
+            "nitro_button": NitroButton.status()
         }
 
         # Only include thermal profile if available
@@ -1495,6 +1497,16 @@ class DaemonServer:
                                                       "preview": self._boot_logo_preview()}}
                 except (ValueError, OSError, subprocess.SubprocessError) as e:
                     log.error(f"Boot logo: {e}")
+                    return {"success": False, "error": str(e)}
+
+            elif command in ("get_nitro_button", "set_nitro_button"):
+                try:
+                    if command == "set_nitro_button":
+                        data = NitroButton.set_enabled(bool(params.get("enabled", False)))
+                    else:
+                        data = NitroButton.status()
+                    return {"success": True, "data": data}
+                except (OSError, ValueError) as e:
                     return {"success": False, "error": str(e)}
 
             elif command == "get_supported_features":
