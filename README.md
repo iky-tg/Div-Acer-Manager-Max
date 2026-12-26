@@ -4,7 +4,7 @@
 
 ## What this fork adds
 
-Current version: **1.1.0-anv16-42.5**, based on DAMX **1.1.0-pre**.
+Current version: **1.1.0-anv16-42.6**, based on DAMX **1.1.0-pre**.
 
 On the ANV16-42:
 
@@ -13,6 +13,7 @@ On the ANV16-42:
 - **NitroSense button**: opens DAMX. A switch in DAMX (System Settings) turns it on or off, and "Manage DAMX" can set it up again or remove it.
 - **Mode key**: changes the thermal profile, and DAMX follows it.
 - **Thermal profile kept** after a reboot.
+- **Keyboard backlight options**: turn it off, turn it off on battery, or turn it on only during a time slot you choose. They work with the DAMX window closed.
 - **System tray icon**: shows the active thermal profile, with the colour of the mode key, and changes it from its menu. It can start with your session, without the window (off by default), and warns you when the Acer driver is not active. Closing the window keeps the icon; "Quit" in its menu ends DAMX.
 - **Boot logo switch**: a check box shows or hides your custom boot logo. The LCD override and boot animation options, which do nothing on this model, are hidden.
 - **Boot logo preview**: the current logo, yours or Acer's, shows next to its settings.
@@ -35,7 +36,7 @@ sudo ./setup.sh
 
 Tested on one ANV16-42 with Linux Mint 22.3, kernel 7.0.0-56 and Secure Boot off. The Secure Boot screen of the installer has never been tried on a real computer. Not tested on other distributions, or with tuned (Fedora). The driver does not build on kernel 6.8.
 
-Sources: [app](https://github.com/iky-tg/Div-Acer-Manager-Max/tree/release-anv16-42), [driver](https://github.com/iky-tg/Div-Linuwu-Sense/tree/anv16-42-support).
+Sources: [app](https://github.com/iky-tg/Div-Acer-Manager-Max/tree/release-anv16-42), [driver](https://github.com/iky-tg/Div-Linuwu-Sense/tree/release-anv16-42).
 
 ## About this fork
 
