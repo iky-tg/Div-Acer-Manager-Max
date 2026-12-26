@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Avalonia;
@@ -21,7 +22,7 @@ namespace DivAcerManagerMax;
 
 public partial class MainWindow : Window, INotifyPropertyChanged
 {
-    private const string ProjectVersion = "1.1.0-anv16-42.5";
+    private const string ProjectVersion = "1.1.0-anv16-42.6";
     private const string DefaultEffectColor = "#0078D7";
     private const string DefaultZone1Color = "#4287f5";
     private const string DefaultZone2Color = "#ff5733";
@@ -78,6 +79,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private bool _isSettingFanSpeed;
     private bool _isShowingProfile;
     private int _keyboardBrightness = 100;
+    private bool _showingKeyboardBacklight; // the time lists change because of the code, not the user
     private Slider _keyBrightnessSlider;
     private TextBlock _keyBrightnessText;
     private TextBlock _laptopTypeText;
@@ -327,6 +329,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         var hasKeyboardFeatures = _client.IsFeatureAvailable("backlight_timeout") ||
+                                  _client.IsFeatureAvailable("keyboard_backlight") ||
                                   _client.IsFeatureAvailable("per_zone_mode") ||
                                   _client.IsFeatureAvailable("four_zone_mode") ||
                                   _client.IsFeatureAvailable("enek5130_hid_rgb") ||
@@ -386,6 +389,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void UpdateUIBasedOnPowerSource()
     {
+        UpdateBacklightSlotAvailability();
+
         var isPluggedIn = _powerToggleSwitch?.IsChecked ?? false;
 
         if (_lowPowerProfileButton != null)
@@ -560,6 +565,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             SetCheckBox(_bootAnimAndSoundCheckBox, IsEnabledSetting(_settings.BootAnimationSound));
         SetCheckBox(_lcdOverrideCheckBox, IsEnabledSetting(_settings.LcdOverride));
         ShowNitroButton(_settings.NitroButton);
+        ShowKeyboardBacklight(_settings.KeyboardBacklight);
 
         if (_usbChargingComboBox != null)
             _usbChargingComboBox.SelectedIndex = GetUsbChargingIndex(_settings.UsbCharging);
@@ -1133,6 +1139,94 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (_isConnected && sender is CheckBox checkBox)
             await _client.SetBacklightTimeoutAsync(checkBox.IsChecked ?? false);
+    }
+
+    private void ShowKeyboardBacklight(KeyboardBacklightSettings? rules)
+    {
+        var card = this.FindControl<Border>("KeyboardBacklightControls");
+        if (card == null) return;
+
+        card.IsVisible = rules != null || AppState.DevMode;
+        if (rules == null) return;
+
+        _showingKeyboardBacklight = true;
+        SetCheckBox(this.FindControl<CheckBox>("BacklightAlwaysOffCheckBox"), rules.AlwaysOff);
+        SetCheckBox(this.FindControl<CheckBox>("BacklightOffOnBatteryCheckBox"), rules.OffOnBattery);
+        SetCheckBox(this.FindControl<CheckBox>("BacklightOnInSlotCheckBox"), rules.OnInSlot);
+        ShowSlotTime(this.FindControl<ComboBox>("BacklightSlotStartComboBox"), rules.SlotStart);
+        ShowSlotTime(this.FindControl<ComboBox>("BacklightSlotEndComboBox"), rules.SlotEnd);
+        _showingKeyboardBacklight = false;
+        UpdateBacklightSlotAvailability();
+
+        var order = string.CompareOrdinal(rules.SlotStart, rules.SlotEnd);
+        SetText(this.FindControl<TextBlock>("BacklightSlotNoteText"),
+            order == 0 ? "Choose two different times" : order > 0 ? "(the next day)" : "");
+    }
+
+    private static void ShowSlotTime(ComboBox? box, string time)
+    {
+        if (box == null) return;
+
+        // Every quarter of an hour, and the saved time if it is another one
+        if (box.ItemsSource is not List<string> times || !times.Contains(time))
+            box.ItemsSource = Enumerable.Range(0, 24 * 4).Select(i => $"{i / 4:00}:{i % 4 * 15:00}")
+                .Append(time).Distinct().Order().ToList();
+        box.SelectedItem = time;
+    }
+
+    /// <summary>
+    ///     The time slot does nothing while the backlight is off because of one of the two other options. While it
+    ///     applies, the daemon pauses the timeout, which would switch the light off during the slot.
+    /// </summary>
+    private void UpdateBacklightSlotAvailability()
+    {
+        var rules = _settings?.KeyboardBacklight;
+        if (rules == null) return;
+
+        var onBattery = _powerToggleSwitch?.IsChecked == false;
+        var available = !rules.AlwaysOff && !(rules.OffOnBattery && onBattery);
+        SetEnabled(this.FindControl<CheckBox>("BacklightOnInSlotCheckBox"), available);
+        SetEnabled(this.FindControl<ComboBox>("BacklightSlotStartComboBox"), available && rules.OnInSlot);
+        SetEnabled(this.FindControl<ComboBox>("BacklightSlotEndComboBox"), available && rules.OnInSlot);
+
+        var slotApplies = available && rules.OnInSlot && rules.SlotStart != rules.SlotEnd;
+        SetEnabled(_backlightTimeoutCheckBox, !slotApplies);
+        var note = this.FindControl<TextBlock>("BacklightTimeoutNoteText");
+        if (note != null) note.IsVisible = slotApplies;
+    }
+
+    private async void KeyboardBacklightCheckBox_OnClick(object sender, RoutedEventArgs e)
+    {
+        await SaveKeyboardBacklightAsync();
+    }
+
+    private async void BacklightSlotComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_showingKeyboardBacklight) await SaveKeyboardBacklightAsync();
+    }
+
+    private async Task SaveKeyboardBacklightAsync()
+    {
+        if (!_isConnected || _settings?.KeyboardBacklight == null) return;
+
+        var previous = _settings.KeyboardBacklight;
+        try
+        {
+            _settings.KeyboardBacklight = await _client.SetKeyboardBacklightAsync(new KeyboardBacklightSettings
+            {
+                AlwaysOff = this.FindControl<CheckBox>("BacklightAlwaysOffCheckBox")?.IsChecked ?? false,
+                OffOnBattery = this.FindControl<CheckBox>("BacklightOffOnBatteryCheckBox")?.IsChecked ?? false,
+                OnInSlot = this.FindControl<CheckBox>("BacklightOnInSlotCheckBox")?.IsChecked ?? false,
+                SlotStart = this.FindControl<ComboBox>("BacklightSlotStartComboBox")?.SelectedItem as string ?? previous.SlotStart,
+                SlotEnd = this.FindControl<ComboBox>("BacklightSlotEndComboBox")?.SelectedItem as string ?? previous.SlotEnd
+            });
+        }
+        catch (Exception ex)
+        {
+            await ShowMessageBox("Keyboard Backlight", $"The setting was not changed: {ex.Message}");
+        }
+
+        ShowKeyboardBacklight(_settings.KeyboardBacklight);
     }
 
     private async void LcdOverrideCheckBox_Click(object sender, RoutedEventArgs e)

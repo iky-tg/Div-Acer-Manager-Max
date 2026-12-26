@@ -540,6 +540,38 @@
                                 </StackPanel>
                             </Border>
 
+                            <!-- Keyboard Backlight -->
+                            <Border Classes="Card" x:Name="KeyboardBacklightControls" IsVisible="False">
+                                <StackPanel>
+                                    <TextBlock Text="Keyboard Backlight" Classes="SubHeader" />
+                                    <TextBlock
+                                        Text="Choose when the keyboard lighting is on or off. The Fn keys can still change it."
+                                        Opacity="0.7" TextWrapping="Wrap" Margin="0 0 0 10" />
+
+                                    <CheckBox x:Name="BacklightAlwaysOffCheckBox" Content="Turn off the backlight"
+                                              Margin="0 5" Click="KeyboardBacklightCheckBox_OnClick" />
+                                    <CheckBox x:Name="BacklightOffOnBatteryCheckBox"
+                                              Content="Turn off the backlight on battery" Margin="0 5"
+                                              Click="KeyboardBacklightCheckBox_OnClick" />
+                                    <CheckBox x:Name="BacklightOnInSlotCheckBox"
+                                              Content="Turn on the backlight only during a time slot" Margin="0 5"
+                                              Click="KeyboardBacklightCheckBox_OnClick" />
+                                    <StackPanel x:Name="BacklightSlotPanel" Orientation="Horizontal" Spacing="10"
+                                                Margin="28 5 0 5">
+                                        <TextBlock Text="From" VerticalAlignment="Center" />
+                                        <ComboBox x:Name="BacklightSlotStartComboBox" MinWidth="100"
+                                                  MaxDropDownHeight="300"
+                                                  SelectionChanged="BacklightSlotComboBox_OnSelectionChanged" />
+                                        <TextBlock Text="to" VerticalAlignment="Center" />
+                                        <ComboBox x:Name="BacklightSlotEndComboBox" MinWidth="100"
+                                                  MaxDropDownHeight="300"
+                                                  SelectionChanged="BacklightSlotComboBox_OnSelectionChanged" />
+                                        <TextBlock x:Name="BacklightSlotNoteText" Opacity="0.7"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
                             <!-- Backlight Timeout -->
                             <Border Classes="Card" x:Name="BacklightTimeoutControls">
                                 <StackPanel>
@@ -551,6 +583,8 @@
                                     <CheckBox x:Name="BacklightTimeoutCheckBox"
                                               Content="Enable backlight timeout (30 seconds)" IsChecked="True"
                                               Margin="0 10" />
+                                    <TextBlock x:Name="BacklightTimeoutNoteText" IsVisible="False" Opacity="0.7"
+                                               Text="Not used while the backlight follows a time slot" />
                                 </StackPanel>
                             </Border>
 

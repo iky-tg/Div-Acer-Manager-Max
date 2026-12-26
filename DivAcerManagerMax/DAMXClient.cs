@@ -318,6 +318,24 @@ public class DAMXClient : IDisposable
     }
 
     /// <summary>
+    ///     Change when the keyboard backlight is on or off. Throws with the daemon's reason.
+    /// </summary>
+    public async Task<KeyboardBacklightSettings> SetKeyboardBacklightAsync(KeyboardBacklightSettings rules)
+    {
+        var root = (await SendCommandAsync("set_keyboard_backlight", new Dictionary<string, object>
+        {
+            { "always_off", rules.AlwaysOff },
+            { "off_on_battery", rules.OffOnBattery },
+            { "on_in_slot", rules.OnInSlot },
+            { "slot_start", rules.SlotStart },
+            { "slot_end", rules.SlotEnd }
+        })).RootElement;
+        if (!root.GetProperty("success").GetBoolean())
+            throw new InvalidOperationException(root.TryGetProperty("error", out var error) ? error.GetString() : "Unknown error");
+        return root.GetProperty("data").Deserialize<KeyboardBacklightSettings>();
+    }
+
+    /// <summary>
     ///     Set battery calibration
     /// </summary>
     /// <param name="enabled">Start or stop calibration</param>
@@ -621,6 +639,9 @@ public class DAMXSettings
 
     [JsonPropertyName("fan_speed")] public FanSpeedSettings FanSpeed { get; set; } = new();
 
+    // null: the driver cannot change the keyboard brightness on this model
+    [JsonPropertyName("keyboard_backlight")] public KeyboardBacklightSettings? KeyboardBacklight { get; set; }
+
     // null: the daemon is older than this setting
     [JsonPropertyName("nitro_button")] public NitroButtonSettings? NitroButton { get; set; }
 
@@ -636,6 +657,22 @@ public class DAMXSettings
 
     [JsonPropertyName("modprobe_parameter")]
     public string ModprobeParameter { get; set; } = "";
+}
+
+/// <summary>
+///     When the keyboard backlight is on or off. Times are "HH:MM".
+/// </summary>
+public class KeyboardBacklightSettings
+{
+    [JsonPropertyName("always_off")] public bool AlwaysOff { get; set; }
+
+    [JsonPropertyName("off_on_battery")] public bool OffOnBattery { get; set; }
+
+    [JsonPropertyName("on_in_slot")] public bool OnInSlot { get; set; }
+
+    [JsonPropertyName("slot_start")] public string SlotStart { get; set; } = "20:00";
+
+    [JsonPropertyName("slot_end")] public string SlotEnd { get; set; } = "08:00";
 }
 
 public class NitroButtonSettings

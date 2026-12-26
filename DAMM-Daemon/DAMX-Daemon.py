@@ -24,6 +24,7 @@ from pathlib import Path
 from enum import Enum
 from PowerSourceDetection import PowerSourceDetector 
 import BootLogo
+import KeyboardBacklight
 import NitroButton
 import ProfileRestore
 import ProfileSync
@@ -163,6 +164,9 @@ class DAMXManager:
             raise FileNotFoundError(f"Base path does not exist: {self.base_path}")
         
         self.power_monitor = None
+
+        # Only set on models whose keyboard brightness the driver can change
+        self.keyboard_backlight = None
 
     def _get_restart_attempts(self) -> int:
         """Get current restart attempt count"""
@@ -506,6 +510,7 @@ class DAMXManager:
                 ("fan_speed", "fan_speed"),
                 ("lcd_override", "lcd_override"),
                 ("usb_charging", "usb_charging"),
+                ("keyboard_backlight", "keyboard_brightness"),
             ]
 
             for feature_name, file_name in feature_files:
@@ -755,12 +760,27 @@ class DAMXManager:
         if "backlight_timeout" not in self.available_features:
             return ""
 
+        if self.keyboard_backlight:
+            try:
+                return "1" if self.keyboard_backlight.timeout() else "0"
+            except (OSError, ValueError) as e:
+                log.error(f"Failed to read the backlight timeout: {e}")
+                return ""
+
         return self._read_file(os.path.join(self.base_path, "backlight_timeout"))
 
     def set_backlight_timeout(self, enabled: bool) -> bool:
         """Set backlight timeout status"""
         if "backlight_timeout" not in self.available_features:
             return False
+
+        if self.keyboard_backlight:
+            try:
+                self.keyboard_backlight.set_timeout(enabled)
+                return True
+            except OSError as e:
+                log.error(f"Failed to set the backlight timeout: {e}")
+                return False
 
         return self._write_file(
             os.path.join(self.base_path, "backlight_timeout"),
@@ -1074,6 +1094,9 @@ class DAMXManager:
         if "backlight_timeout" in self.available_features:
             settings["backlight_timeout"] = self.get_backlight_timeout()
 
+        if self.keyboard_backlight:
+            settings["keyboard_backlight"] = self.keyboard_backlight.status()
+
         if "battery_calibration" in self.available_features:
             settings["battery_calibration"] = self.get_battery_calibration()
 
@@ -1306,6 +1329,17 @@ class DaemonServer:
                     "data": {"enabled": enabled} if success else None,
                     "error": "Failed to set backlight timeout" if not success else None
                 }
+
+            elif command == "set_keyboard_backlight":
+                if not self.manager.keyboard_backlight:
+                    return {
+                        "success": False,
+                        "error": "Switching the keyboard backlight off is not supported on this device"
+                    }
+                try:
+                    return {"success": True, "data": self.manager.keyboard_backlight.set_rules(params)}
+                except (OSError, ValueError) as e:
+                    return {"success": False, "error": str(e)}
 
             elif command == "set_battery_calibration":
                 # Check if feature is available
@@ -1744,6 +1778,11 @@ class DAMXDaemon:
             # Initialize power monitor (started in run())
             self.power_monitor = PowerSourceDetector(self.manager)
 
+            if "keyboard_backlight" in self.manager.available_features:
+                self.manager.keyboard_backlight = KeyboardBacklight.KeyboardBacklight(
+                    os.path.join(self.manager.base_path, "keyboard_brightness"),
+                    os.path.join(self.manager.base_path, "backlight_timeout"), self.power_monitor._is_ac_connected)
+
             # Log detected features
             features_str = ", ".join(sorted(self.manager.available_features))
             log.info(f"Detected features: {features_str}")
@@ -1784,6 +1823,8 @@ class DAMXDaemon:
             self.server = DaemonServer(self.manager)
             self.power_monitor.start_monitoring()
             ProfileSync.start(self.manager)
+            if self.manager.keyboard_backlight:
+                self.manager.keyboard_backlight.start()
             ProfileRestore.schedule(self.manager, self.power_monitor._is_ac_connected)
             self.server.start()
             # Start keyboard monitoring
