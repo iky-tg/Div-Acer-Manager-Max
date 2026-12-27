@@ -22,7 +22,7 @@ namespace DivAcerManagerMax;
 
 public partial class MainWindow : Window, INotifyPropertyChanged
 {
-    private const string ProjectVersion = "1.1.0-anv16-42.6";
+    private const string ProjectVersion = "1.1.0-anv16-42.7";
     private const string DefaultEffectColor = "#0078D7";
     private const string DefaultZone1Color = "#4287f5";
     private const string DefaultZone2Color = "#ff5733";
@@ -1138,7 +1138,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private async void BacklightTimeoutCheckBox_Click(object sender, RoutedEventArgs e)
     {
         if (_isConnected && sender is CheckBox checkBox)
+        {
+            UpdateBacklightSlotAvailability();
             await _client.SetBacklightTimeoutAsync(checkBox.IsChecked ?? false);
+        }
     }
 
     private void ShowKeyboardBacklight(KeyboardBacklightSettings? rules)
@@ -1155,12 +1158,21 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SetCheckBox(this.FindControl<CheckBox>("BacklightOnInSlotCheckBox"), rules.OnInSlot);
         ShowSlotTime(this.FindControl<ComboBox>("BacklightSlotStartComboBox"), rules.SlotStart);
         ShowSlotTime(this.FindControl<ComboBox>("BacklightSlotEndComboBox"), rules.SlotEnd);
+        SetCheckBox(this.FindControl<CheckBox>("TimeoutOffInSlotCheckBox"), rules.TimeoutOffInSlot);
+        ShowSlotTime(this.FindControl<ComboBox>("TimeoutSlotStartComboBox"), rules.TimeoutSlotStart);
+        ShowSlotTime(this.FindControl<ComboBox>("TimeoutSlotEndComboBox"), rules.TimeoutSlotEnd);
         _showingKeyboardBacklight = false;
         UpdateBacklightSlotAvailability();
 
-        var order = string.CompareOrdinal(rules.SlotStart, rules.SlotEnd);
-        SetText(this.FindControl<TextBlock>("BacklightSlotNoteText"),
-            order == 0 ? "Choose two different times" : order > 0 ? "(the next day)" : "");
+        SetText(this.FindControl<TextBlock>("BacklightSlotNoteText"), SlotNote(rules.SlotStart, rules.SlotEnd));
+        SetText(this.FindControl<TextBlock>("TimeoutSlotNoteText"),
+            SlotNote(rules.TimeoutSlotStart, rules.TimeoutSlotEnd));
+    }
+
+    private static string SlotNote(string start, string end)
+    {
+        var order = string.CompareOrdinal(start, end);
+        return order == 0 ? "Choose two different times" : order > 0 ? "(the next day)" : "";
     }
 
     private static void ShowSlotTime(ComboBox? box, string time)
@@ -1176,7 +1188,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     /// <summary>
     ///     The time slot does nothing while the backlight is off because of one of the two other options. While it
-    ///     applies, the daemon pauses the timeout, which would switch the light off during the slot.
+    ///     applies, the daemon pauses the timeout, which would switch the light off during the slot. Same when the
+    ///     backlight is always off.
     /// </summary>
     private void UpdateBacklightSlotAvailability()
     {
@@ -1190,9 +1203,24 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SetEnabled(this.FindControl<ComboBox>("BacklightSlotEndComboBox"), available && rules.OnInSlot);
 
         var slotApplies = available && rules.OnInSlot && rules.SlotStart != rules.SlotEnd;
-        SetEnabled(_backlightTimeoutCheckBox, !slotApplies);
+        var timeoutUsed = !rules.AlwaysOff && !slotApplies;
+        SetEnabled(_backlightTimeoutCheckBox, timeoutUsed);
         var note = this.FindControl<TextBlock>("BacklightTimeoutNoteText");
-        if (note != null) note.IsVisible = slotApplies;
+        if (note != null)
+        {
+            note.IsVisible = !timeoutUsed;
+            note.Text = rules.AlwaysOff
+                ? "Not used while the backlight is turned off"
+                : "Not used while the backlight follows a time slot";
+        }
+
+        // It only makes sense with the timeout on
+        var timeoutSlotAvailable = timeoutUsed && _backlightTimeoutCheckBox?.IsChecked == true;
+        var timeoutSlotControls = this.FindControl<StackPanel>("TimeoutSlotControls");
+        if (timeoutSlotControls != null) timeoutSlotControls.IsVisible = true;
+        SetEnabled(this.FindControl<CheckBox>("TimeoutOffInSlotCheckBox"), timeoutSlotAvailable);
+        SetEnabled(this.FindControl<ComboBox>("TimeoutSlotStartComboBox"), timeoutSlotAvailable && rules.TimeoutOffInSlot);
+        SetEnabled(this.FindControl<ComboBox>("TimeoutSlotEndComboBox"), timeoutSlotAvailable && rules.TimeoutOffInSlot);
     }
 
     private async void KeyboardBacklightCheckBox_OnClick(object sender, RoutedEventArgs e)
@@ -1218,7 +1246,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 OffOnBattery = this.FindControl<CheckBox>("BacklightOffOnBatteryCheckBox")?.IsChecked ?? false,
                 OnInSlot = this.FindControl<CheckBox>("BacklightOnInSlotCheckBox")?.IsChecked ?? false,
                 SlotStart = this.FindControl<ComboBox>("BacklightSlotStartComboBox")?.SelectedItem as string ?? previous.SlotStart,
-                SlotEnd = this.FindControl<ComboBox>("BacklightSlotEndComboBox")?.SelectedItem as string ?? previous.SlotEnd
+                SlotEnd = this.FindControl<ComboBox>("BacklightSlotEndComboBox")?.SelectedItem as string ?? previous.SlotEnd,
+                TimeoutOffInSlot = this.FindControl<CheckBox>("TimeoutOffInSlotCheckBox")?.IsChecked ?? false,
+                TimeoutSlotStart = this.FindControl<ComboBox>("TimeoutSlotStartComboBox")?.SelectedItem as string ?? previous.TimeoutSlotStart,
+                TimeoutSlotEnd = this.FindControl<ComboBox>("TimeoutSlotEndComboBox")?.SelectedItem as string ?? previous.TimeoutSlotEnd
             });
         }
         catch (Exception ex)

@@ -127,6 +127,45 @@ class RulesTest(unittest.TestCase):
         self.set(on_in_slot=False)
         self.assertEqual(self.timeout(), 1)
 
+    def test_timeout_slot(self):
+        self.keyboard.set_timeout(True)
+        self.at(12, timeout_off_in_slot=True, timeout_slot_start="22:00", timeout_slot_end="07:00")
+        for hour, expected in ((12, 1), (22, 0), (3, 0), (7, 1)):
+            self.at(hour)
+            self.assertEqual(self.timeout(), expected, hour)
+        self.assertEqual(self.light(), 75)  # the light itself is left alone
+        self.light(25)
+        self.at(22)
+        self.assertEqual(self.light(), 25)
+        self.assertTrue(self.keyboard.timeout())
+        self.at(22, timeout_off_in_slot=False)
+        self.assertEqual(self.timeout(), 1)
+
+    def test_always_off_pauses_the_timeout(self):
+        self.keyboard.set_timeout(True)
+        self.set(always_off=True)
+        self.assertEqual(self.timeout(), 0)
+        self.assertTrue(self.keyboard.timeout())
+        self.set(always_off=False)
+        self.assertEqual(self.timeout(), 1)
+
+    def test_timeout_is_kept_after_a_reboot(self):
+        for choice in (True, False):
+            self.keyboard.set_timeout(choice)
+            self.timeout(int(not choice))
+            self.keyboard = self.daemon()
+            self.keyboard.check()
+            self.assertEqual(self.timeout(), int(choice))
+
+    def test_settings_of_the_previous_version(self):
+        self.set(on_in_slot=True)
+        rules = '{"always_off": true, "on_in_slot": false}'
+        with open(self.config, "w") as f:
+            f.write('{"rules": %s, "restore": 50, "timeout_paused": true}' % rules)
+        self.keyboard = self.daemon()
+        self.assertTrue(self.keyboard.status()["always_off"])
+        self.assertTrue(self.keyboard.timeout())
+
     def test_slot_leaves_a_timeout_that_was_off(self):
         self.set(on_in_slot=True)
         self.set(on_in_slot=False)
@@ -161,6 +200,16 @@ class RulesTest(unittest.TestCase):
         self.set(always_off=False)
         self.assertEqual(self.light(), 0)
 
+    def test_the_pulse_of_the_driver_is_not_a_brightness(self):
+        self.set(always_off=True)
+        self.light(1)
+        self.keyboard = self.daemon()
+        self.keyboard.check()
+        self.assertEqual(self.light(), 0)
+        self.light(1)
+        self.set(always_off=False)
+        self.assertEqual(self.light(), 75)
+
     def test_after_a_reboot(self):
         self.set(always_off=True)
         self.light(100)  # switched on by the firmware at power-on
@@ -171,7 +220,7 @@ class RulesTest(unittest.TestCase):
         self.keyboard = self.daemon()  # still off this time
         self.keyboard.check()
         self.set(always_off=False)
-        self.assertEqual(self.light(), 100)
+        self.assertEqual(self.light(), 75)  # the brightness chosen before, not the one of the firmware
 
     def test_after_suspend(self):
         self.set(always_off=True)

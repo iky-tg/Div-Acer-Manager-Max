@@ -2,8 +2,9 @@
 # Switches the keyboard backlight off, always or on battery, or on during a time slot only.
 #
 # Needs the keyboard_brightness file of linuwu_sense. The light is only changed when a rule starts or stops applying,
-# so the Fn keys keep working in between. While the time slot rule applies, the 30 second timeout of the firmware is
-# paused: it would switch the light off during the slot.
+# so the Fn keys keep working in between. The 30 second timeout of the firmware is paused while the time slot rule
+# applies, since it would switch the light off during the slot, during a time slot of its own, and while the light is
+# always off.
 
 import json
 import logging
@@ -18,6 +19,7 @@ CONFIG = "/var/lib/damx/keyboard-backlight.json"  # not in /etc/damx, which upda
 CHECK_INTERVAL = 5  # seconds
 RESUME_GAP = 2  # seconds of suspend after which the firmware may have switched the light back on
 FULL_BRIGHTNESS = 100
+OFF_BRIGHTNESS = 1  # and below: linuwu_sense writes 1 for a moment to keep the keyboard dark after a profile change
 
 DEFAULTS = {
     "always_off": False,
@@ -25,6 +27,9 @@ DEFAULTS = {
     "on_in_slot": False,  # and off the rest of the time
     "slot_start": "20:00",
     "slot_end": "08:00",
+    "timeout_off_in_slot": False,
+    "timeout_slot_start": "20:00",
+    "timeout_slot_end": "08:00",
 }
 
 
@@ -42,6 +47,12 @@ def in_slot(start: str, end: str, now: int) -> bool:
     return now >= first or now < last
 
 
+def in_slot_now(start: str, end: str) -> bool:
+    time.tzset()  # follow a change of time zone
+    now = time.localtime()
+    return in_slot(start, end, now.tm_hour * 60 + now.tm_min)
+
+
 def suspended_time() -> float:
     """Seconds spent in suspend since boot."""
     return time.clock_gettime(time.CLOCK_BOOTTIME) - time.clock_gettime(time.CLOCK_MONOTONIC)
@@ -57,11 +68,11 @@ class KeyboardBacklight:
         self.changed = Event()
         self.on_battery = False
         self.suspended = suspended_time()
-        self.applied = None  # what the rules wanted at the last check: (_wanted(), _slot_applies())
+        self.applied = None  # what the rules wanted at the last check: (_wanted(), _timeout_paused())
         self.rules = dict(DEFAULTS)
         # Brightness to come back to, while the light is off because of a rule. Saved, to survive a reboot.
         self.restore: Optional[int] = None
-        self.timeout_paused = False  # the user has the timeout on, but the time slot rule switched it off
+        self.timeout_choice: Optional[bool] = None  # the user's, whether or not it is paused. None: never changed
         self._load()
 
     def _load(self) -> None:
@@ -70,7 +81,8 @@ class KeyboardBacklight:
                 saved = json.load(f)
             self.rules = self._checked(saved["rules"])
             self.restore = None if saved["restore"] is None else int(saved["restore"])
-            self.timeout_paused = bool(saved.get("timeout_paused", False))
+            # 1.1.0-anv16-42.6 only saved that the timeout was on but paused
+            self.timeout_choice = saved.get("timeout", True if saved.get("timeout_paused") else None)
         except FileNotFoundError:
             pass
         except (OSError, ValueError, KeyError, TypeError) as e:
@@ -80,7 +92,7 @@ class KeyboardBacklight:
         os.makedirs(os.path.dirname(self.config), exist_ok=True)
         temporary = self.config + ".new"
         with open(temporary, "w") as f:
-            json.dump({"rules": self.rules, "restore": self.restore, "timeout_paused": self.timeout_paused}, f)
+            json.dump({"rules": self.rules, "restore": self.restore, "timeout": self.timeout_choice}, f)
         os.replace(temporary, self.config)
 
     @staticmethod
@@ -133,9 +145,12 @@ class KeyboardBacklight:
             return False
         if not self._slot_applies():
             return None
-        time.tzset()  # follow a change of time zone
-        now = time.localtime()
-        return in_slot(self.rules["slot_start"], self.rules["slot_end"], now.tm_hour * 60 + now.tm_min)
+        return in_slot_now(self.rules["slot_start"], self.rules["slot_end"])
+
+    def _timeout_paused(self) -> bool:
+        rules = self.rules
+        return rules["always_off"] or self._slot_applies() or (
+            rules["timeout_off_in_slot"] and in_slot_now(rules["timeout_slot_start"], rules["timeout_slot_end"]))
 
     @staticmethod
     def _read(path: str) -> int:
@@ -150,38 +165,39 @@ class KeyboardBacklight:
     def timeout(self) -> bool:
         """Whether the user has the timeout on, even if it is paused now."""
         with self.lock:
-            return self.timeout_paused or self._read(self.timeout_path) == 1
+            if self.timeout_choice is not None:
+                return self.timeout_choice
+            return self._read(self.timeout_path) == 1
 
     def set_timeout(self, enabled: bool) -> None:
-        """Switch the timeout on or off, or remember it for when the time slot rule no longer applies."""
+        """Switch the timeout on or off, or remember it for when it is no longer paused."""
         with self.lock:
-            if self._slot_applies():
-                self._write(self.timeout_path, 0)
-                self.timeout_paused = enabled
-                self._save()
-            else:
-                self._write(self.timeout_path, int(enabled))
-
-    def _pause_timeout(self) -> None:
-        if self._read(self.timeout_path) == 1:
-            self.timeout_paused = True
+            self.timeout_choice = enabled
             self._save()
-            self._write(self.timeout_path, 0)
-            log.info("Keyboard backlight timeout paused by the time slot")
+            self._write(self.timeout_path, int(enabled and not self._timeout_paused()))
 
-    def _resume_timeout(self) -> None:
-        if self.timeout_paused:
-            self._write(self.timeout_path, 1)
-            self.timeout_paused = False
+    def _apply_timeout(self, paused: bool) -> None:
+        current = self._read(self.timeout_path) == 1
+        if self.timeout_choice is None:
+            if not paused:  # never changed in DAMX: leave it as it is
+                return
+            self.timeout_choice = current
             self._save()
-            log.info("Keyboard backlight timeout back on")
+        wanted = self.timeout_choice and not paused
+        if wanted != current:
+            self._write(self.timeout_path, int(wanted))
+            log.info(f"Keyboard backlight timeout switched {'on' if wanted else 'off'}")
 
     def _switch_off(self) -> None:
         brightness = self._read(self.brightness_path)
-        if brightness > 0:
-            # Saved first: if the daemon stops here, the light can still come back
-            self.restore = brightness
-            self._save()
+        if 0 < brightness <= OFF_BRIGHTNESS:
+            self._write(self.brightness_path, 0)
+        elif brightness > 0:
+            # A brightness saved earlier wins: after a boot or a resume, this one comes from the firmware, not the user
+            if self.restore is None:
+                # Saved first: if the daemon stops here, the light can still come back
+                self.restore = brightness
+                self._save()
             self._write(self.brightness_path, 0)
             log.info(f"Keyboard backlight switched off (was {brightness})")
 
@@ -190,7 +206,7 @@ class KeyboardBacklight:
         brightness = self.restore or (FULL_BRIGHTNESS if wanted else None)
         if brightness is None:
             return
-        if self._read(self.brightness_path) == 0:
+        if self._read(self.brightness_path) <= OFF_BRIGHTNESS:
             self._write(self.brightness_path, brightness)
             log.info(f"Keyboard backlight switched on ({brightness})")
         if self.restore is not None:
@@ -202,13 +218,14 @@ class KeyboardBacklight:
             suspended = suspended_time()
             resumed = suspended - self.suspended > RESUME_GAP
             self._update_power_source()
+            if self.applied is None:
+                log.info(f"Keyboard backlight at startup: brightness {self._read(self.brightness_path)}, timeout "
+                         f"{self._read(self.timeout_path)} (chosen: {self.timeout_choice}), rules {self.rules}")
             wanted = self._wanted()
-            state = (wanted, self._slot_applies())
-            if state != self.applied or (resumed and wanted is not None):
-                if self._slot_applies():
-                    self._pause_timeout()
-                else:
-                    self._resume_timeout()
+            state = (wanted, self._timeout_paused())
+            if state != self.applied or resumed:
+                self._apply_timeout(paused=state[1])
+            if self.applied is None or wanted != self.applied[0] or (resumed and wanted is not None):
                 if wanted is False:
                     self._switch_off()
                 else:

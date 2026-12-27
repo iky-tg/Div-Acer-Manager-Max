@@ -328,7 +328,10 @@ public class DAMXClient : IDisposable
             { "off_on_battery", rules.OffOnBattery },
             { "on_in_slot", rules.OnInSlot },
             { "slot_start", rules.SlotStart },
-            { "slot_end", rules.SlotEnd }
+            { "slot_end", rules.SlotEnd },
+            { "timeout_off_in_slot", rules.TimeoutOffInSlot },
+            { "timeout_slot_start", rules.TimeoutSlotStart },
+            { "timeout_slot_end", rules.TimeoutSlotEnd }
         })).RootElement;
         if (!root.GetProperty("success").GetBoolean())
             throw new InvalidOperationException(root.TryGetProperty("error", out var error) ? error.GetString() : "Unknown error");
@@ -673,6 +676,13 @@ public class KeyboardBacklightSettings
     [JsonPropertyName("slot_start")] public string SlotStart { get; set; } = "20:00";
 
     [JsonPropertyName("slot_end")] public string SlotEnd { get; set; } = "08:00";
+
+    // While it applies, the 30 second timeout is paused
+    [JsonPropertyName("timeout_off_in_slot")] public bool TimeoutOffInSlot { get; set; }
+
+    [JsonPropertyName("timeout_slot_start")] public string TimeoutSlotStart { get; set; } = "20:00";
+
+    [JsonPropertyName("timeout_slot_end")] public string TimeoutSlotEnd { get; set; } = "08:00";
 }
 
 public class NitroButtonSettings

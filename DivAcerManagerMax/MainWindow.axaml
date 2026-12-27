@@ -294,7 +294,6 @@
                     <ScrollViewer>
                         <StackPanel Margin="10,0,20,0">
                             <TextBlock Text="Keyboard Lighting" Classes="SectionHeader" />
-                            <TextBlock Text="This Section Requires Testing." Foreground="#FFA500" Margin="0 0 0 10" />
 
                             <!-- Zone Color Control -->
 
@@ -583,8 +582,25 @@
                                     <CheckBox x:Name="BacklightTimeoutCheckBox"
                                               Content="Enable backlight timeout (30 seconds)" IsChecked="True"
                                               Margin="0 10" />
-                                    <TextBlock x:Name="BacklightTimeoutNoteText" IsVisible="False" Opacity="0.7"
-                                               Text="Not used while the backlight follows a time slot" />
+                                    <StackPanel x:Name="TimeoutSlotControls" IsVisible="False">
+                                        <CheckBox x:Name="TimeoutOffInSlotCheckBox"
+                                                  Content="Disable the timeout during a time slot" Margin="0 5"
+                                                  Click="KeyboardBacklightCheckBox_OnClick" />
+                                        <StackPanel x:Name="TimeoutSlotPanel" Orientation="Horizontal" Spacing="10"
+                                                    Margin="28 5 0 5">
+                                            <TextBlock Text="From" VerticalAlignment="Center" />
+                                            <ComboBox x:Name="TimeoutSlotStartComboBox" MinWidth="100"
+                                                      MaxDropDownHeight="300"
+                                                      SelectionChanged="BacklightSlotComboBox_OnSelectionChanged" />
+                                            <TextBlock Text="to" VerticalAlignment="Center" />
+                                            <ComboBox x:Name="TimeoutSlotEndComboBox" MinWidth="100"
+                                                      MaxDropDownHeight="300"
+                                                      SelectionChanged="BacklightSlotComboBox_OnSelectionChanged" />
+                                            <TextBlock x:Name="TimeoutSlotNoteText" Opacity="0.7"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <TextBlock x:Name="BacklightTimeoutNoteText" IsVisible="False" Opacity="0.7" />
                                 </StackPanel>
                             </Border>
 
