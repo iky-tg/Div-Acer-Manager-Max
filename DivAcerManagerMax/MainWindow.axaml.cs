@@ -97,6 +97,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private TextBlock _modelNameText;
     private RadioButton _performanceProfileButton;
     private DispatcherTimer _profileTimer;
+    private DispatcherTimer _calibrationTimer;
     private PowerSourceDetection _powerDetection;
     private ToggleSwitch _powerToggleSwitch;
     private RadioButton _quietProfileButton;
@@ -160,6 +161,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _profileTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _profileTimer.Tick += ProfileTimer_Tick;
         _profileTimer.Start();
+
+        // Not more often: each read queries the firmware
+        _calibrationTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        _calibrationTimer.Tick += CalibrationTimer_Tick;
+        _calibrationTimer.Start();
     }
 
     private void BindControls()
@@ -548,6 +554,53 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
     }
 
+    /// <summary>
+    ///     Notices the end of the battery calibration, which the driver stops by itself.
+    /// </summary>
+    private async void CalibrationTimer_Tick(object sender, EventArgs e)
+    {
+        if (!_isConnected || !IsCalibrating) return;
+
+        _calibrationTimer.Stop();
+        try
+        {
+            var settings = await _client.GetAllSettingsAsync();
+            // IsCalibrating: the user may have pressed Stop in the meantime
+            if (settings.BatteryCalibration?.Trim() != "0" || !IsCalibrating) return;
+
+            var level = ReadBatteryLevel();
+            var message = level == null ? "Calibration ended" : $"Calibration ended (battery at {level}%)";
+            ShowCalibration(false);
+            SetText(_calibrationStatusTextBlock, $"Status: {message}");
+            DamxTrayIcon.Notify($"Battery: {message}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to check the battery calibration: {ex.Message}");
+        }
+        finally
+        {
+            _calibrationTimer.Start();
+        }
+    }
+
+    private static string? ReadBatteryLevel()
+    {
+        return Directory.GetDirectories("/sys/class/power_supply", "BAT*")
+            .Select(battery => Path.Combine(battery, "capacity"))
+            .Where(File.Exists)
+            .Select(file => File.ReadAllText(file).Trim())
+            .FirstOrDefault();
+    }
+
+    private void ShowCalibration(bool isCalibrating)
+    {
+        IsCalibrating = isCalibrating;
+        SetEnabled(_startCalibrationButton, !isCalibrating);
+        SetEnabled(_stopCalibrationButton, isCalibrating);
+        SetText(_calibrationStatusTextBlock, isCalibrating ? "Status: Calibrating" : "Status: Not calibrating");
+    }
+
     private void ApplySettingsToUI()
     {
         UpdateProfileButtons();
@@ -555,11 +608,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SetCheckBox(_backlightTimeoutCheckBox, IsEnabledSetting(_settings.BacklightTimeout));
         SetCheckBox(_batteryLimitCheckBox, IsEnabledSetting(_settings.BatteryLimiter));
 
-        var isCalibrating = IsEnabledSetting(_settings.BatteryCalibration);
-        IsCalibrating = isCalibrating;
-        SetEnabled(_startCalibrationButton, !isCalibrating);
-        SetEnabled(_stopCalibrationButton, isCalibrating);
-        SetText(_calibrationStatusTextBlock, isCalibrating ? "Status: Calibrating" : "Status: Not calibrating");
+        // A calibration that has just ended is left to CalibrationTimer_Tick, which tells the user
+        if (!IsCalibrating && IsEnabledSetting(_settings.BatteryCalibration)) ShowCalibration(true);
 
         if (!HasBootLogoSwitch)
             SetCheckBox(_bootAnimAndSoundCheckBox, IsEnabledSetting(_settings.BootAnimationSound));
@@ -983,24 +1033,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private async void StartCalibrationButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_isConnected)
-        {
-            await _client.SetBatteryCalibrationAsync(true);
-            if (_startCalibrationButton != null) _startCalibrationButton.IsEnabled = false;
-            if (_stopCalibrationButton != null) _stopCalibrationButton.IsEnabled = true;
-            if (_calibrationStatusTextBlock != null) _calibrationStatusTextBlock.Text = "Status: Calibrating";
-        }
+        if (!_isConnected) return;
+        ShowCalibration(true);
+        if (!await _client.SetBatteryCalibrationAsync(true)) ShowCalibration(false);
     }
 
     private async void StopCalibrationButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_isConnected)
-        {
-            await _client.SetBatteryCalibrationAsync(false);
-            if (_startCalibrationButton != null) _startCalibrationButton.IsEnabled = true;
-            if (_stopCalibrationButton != null) _stopCalibrationButton.IsEnabled = false;
-            if (_calibrationStatusTextBlock != null) _calibrationStatusTextBlock.Text = "Status: Not calibrating";
-        }
+        if (!_isConnected) return;
+        ShowCalibration(false);
+        if (!await _client.SetBatteryCalibrationAsync(false)) ShowCalibration(true);
     }
 
     private async void BatteryLimitCheckBox_Click(object sender, RoutedEventArgs e)

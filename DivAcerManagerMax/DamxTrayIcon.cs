@@ -227,7 +227,7 @@ public class DamxTrayIcon
         return _icons[path] = new WindowIcon(stream);
     }
 
-    private static void Notify(string message)
+    internal static void Notify(string message)
     {
         Task.Run(() => Run("notify-send", "--app-name=DAMX", "--icon=damx", "--urgency=critical", "DAMX", message));
     }
