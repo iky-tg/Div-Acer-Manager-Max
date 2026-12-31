@@ -626,6 +626,18 @@
                                 </StackPanel>
                             </Border>
 
+                            <!-- System Tray Icon -->
+                            <Border Classes="Card">
+                                <StackPanel>
+                                    <TextBlock Text="System Tray Icon" Classes="SubHeader" />
+                                    <TextBlock x:Name="TrayIconDescriptionText" Opacity="0.7"
+                                               TextWrapping="Wrap" Margin="0 0 0 10" />
+
+                                    <ToggleSwitch x:Name="TrayIconToggleSwitch" OnContent="On" OffContent="Off"
+                                                  Click="TrayIconToggleSwitch_OnClick" />
+                                </StackPanel>
+                            </Border>
+
                             <!-- LCD Override -->
                             <Border Classes="Card" x:Name="LcdOverrideControls">
                                 <StackPanel>

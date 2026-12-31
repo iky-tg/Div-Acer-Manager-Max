@@ -21,6 +21,10 @@ public class DamxTrayIcon
     private const string ProfilePath = "/sys/firmware/acpi/platform_profile";
     private const string ProfileChoicesPath = "/sys/firmware/acpi/platform_profile_choices";
 
+    // Contains "off" when the user switched the icon off
+    private static readonly string SettingPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DivAcerManagerMax", "tray-icon.conf");
+
     // The daemon reloads the driver when it does not detect the laptop: do not warn about a short absence
     private static readonly TimeSpan DriverGracePeriod = TimeSpan.FromSeconds(15);
 
@@ -51,7 +55,10 @@ public class DamxTrayIcon
         _showWindow = showWindow;
         _quit = quit;
 
-        _trayIcon = new TrayIcon { ToolTipText = "DAMX", Icon = LoadIcon("iconTransparent.png"), Menu = new NativeMenu() };
+        _trayIcon = new TrayIcon
+        {
+            ToolTipText = "DAMX", Icon = LoadIcon("iconTransparent.png"), Menu = new NativeMenu(), IsVisible = IsEnabled
+        };
         _trayIcon.Clicked += (_, _) => _showWindow();
         TrayIcon.SetIcons(Application.Current!, [_trayIcon]);
 
@@ -59,6 +66,18 @@ public class DamxTrayIcon
         _timer.Tick += (_, _) => Refresh();
         _timer.Start();
         Refresh();
+    }
+
+    /// <summary>
+    ///     Whether the user wants the icon. Without it, DAMX ends with its window.
+    /// </summary>
+    public static bool IsEnabled => ReadFile(SettingPath) != "off";
+
+    public void SetEnabled(bool enabled)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingPath)!);
+        File.WriteAllText(SettingPath, enabled ? "on" : "off");
+        _trayIcon.IsVisible = enabled;
     }
 
     /// <summary>
@@ -227,9 +246,9 @@ public class DamxTrayIcon
         return _icons[path] = new WindowIcon(stream);
     }
 
-    internal static void Notify(string message)
+    internal static Task Notify(string message)
     {
-        Task.Run(() => Run("notify-send", "--app-name=DAMX", "--icon=damx", "--urgency=critical", "DAMX", message));
+        return Task.Run(() => Run("notify-send", "--app-name=DAMX", "--icon=damx", "--urgency=critical", "DAMX", message));
     }
 
     private static bool Run(string program, params string[] arguments)

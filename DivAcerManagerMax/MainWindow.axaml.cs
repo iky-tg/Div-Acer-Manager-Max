@@ -137,7 +137,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void MainWindow_Closing(object sender, WindowClosingEventArgs e)
     {
-        if (e.CloseReason != WindowCloseReason.WindowClosing || !DamxTrayIcon.IsTrayAvailable()) return;
+        if (e.CloseReason != WindowCloseReason.WindowClosing) return;
+
+        if (!DamxTrayIcon.IsEnabled || !DamxTrayIcon.IsTrayAvailable())
+        {
+            if (!IsCalibrating) return;
+            // CalibrationTimer_Tick ends DAMX after telling the user
+            DamxTrayIcon.Notify("The battery is calibrating: DAMX keeps running without a window, and will tell you " +
+                                "when it ends. Open DAMX again to see its window.");
+        }
 
         e.Cancel = true;
         Hide();
@@ -156,6 +164,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         BindControls();
         AttachEventHandlers();
+        ShowTrayIconSetting();
         InitializeAsync();
 
         _profileTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
@@ -572,7 +581,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             var message = level == null ? "Calibration ended" : $"Calibration ended (battery at {level}%)";
             ShowCalibration(false);
             SetText(_calibrationStatusTextBlock, $"Status: {message}");
-            DamxTrayIcon.Notify($"Battery: {message}");
+            await DamxTrayIcon.Notify($"Battery: {message}");
+            // Without the tray icon, DAMX only kept running for the calibration. With it, the window stays hidden.
+            if (!IsVisible) Close();
         }
         catch (Exception ex)
         {
@@ -1320,6 +1331,30 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SetText(this.FindControl<TextBlock>("NitroButtonDescriptionText"), toggle.IsEnabled
             ? "Open DAMX with the NitroSense / PredatorSense key of the keyboard"
             : "The key is not set up. Open \"Manage DAMX\" from the applications menu to set it up.");
+    }
+
+    private void ShowTrayIconSetting()
+    {
+        var enabled = DamxTrayIcon.IsEnabled;
+        this.FindControl<ToggleSwitch>("TrayIconToggleSwitch")!.IsChecked = enabled;
+        SetText(this.FindControl<TextBlock>("TrayIconDescriptionText"), enabled
+            ? "Show DAMX in the system tray. Closing the window keeps DAMX running there."
+            : "DAMX is not shown in the system tray. Closing the window ends DAMX, and it does not start at login.");
+    }
+
+    private async void TrayIconToggleSwitch_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ToggleSwitch toggle) return;
+        try
+        {
+            (Application.Current as App)?.TrayIcon?.SetEnabled(toggle.IsChecked ?? true);
+        }
+        catch (Exception ex)
+        {
+            await ShowMessageBox("System Tray Icon", $"The setting was not saved: {ex.Message}");
+        }
+
+        ShowTrayIconSetting();
     }
 
     private async void NitroButtonToggleSwitch_OnClick(object sender, RoutedEventArgs e)

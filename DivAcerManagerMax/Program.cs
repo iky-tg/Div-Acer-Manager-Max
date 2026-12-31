@@ -21,6 +21,8 @@ class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // Start at login without the tray icon: nothing would show that DAMX runs
+        if (args.Contains(Autostart.MinimizedArgument) && !DamxTrayIcon.IsEnabled) return;
         if (!SingleInstance.TryStart(!args.Contains(Autostart.MinimizedArgument))) return;
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }

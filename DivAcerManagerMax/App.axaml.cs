@@ -11,7 +11,7 @@ namespace DivAcerManagerMax;
 
 public class App : Application
 {
-    private DamxTrayIcon? _trayIcon;
+    public DamxTrayIcon? TrayIcon { get; private set; }
 
     public override void Initialize()
     {
@@ -29,7 +29,7 @@ public class App : Application
         {
             // The tray icon stays when the window is closed; its Quit entry ends DAMX
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            _trayIcon = new DamxTrayIcon(() => ShowMainWindow(desktop), () => desktop.Shutdown());
+            TrayIcon = new DamxTrayIcon(() => ShowMainWindow(desktop), () => desktop.Shutdown());
             SingleInstance.Listen(() => Dispatcher.UIThread.Post(() => ShowMainWindow(desktop)));
 
             if (desktop.Args?.Contains(Autostart.MinimizedArgument) != true)
@@ -44,7 +44,7 @@ public class App : Application
         if (desktop.MainWindow == null)
         {
             desktop.MainWindow = new MainWindow();
-            // Only happens without a system tray, otherwise the window hides itself
+            // Only happens without the tray icon, otherwise the window hides itself
             desktop.MainWindow.Closed += (_, _) => desktop.Shutdown();
         }
 
