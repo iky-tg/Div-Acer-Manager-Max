@@ -526,6 +526,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             {
                 // Only shows the active profile: ProfileButton_Checked must not apply it again
                 _isShowingProfile = true;
+                // Avalonia does not uncheck the previous one while this page is not on screen
+                foreach (var other in profileConfigs.Values)
+                    if (other.button != null && other.button != config.button)
+                        other.button.IsChecked = false;
                 config.button.IsChecked = true;
                 _isShowingProfile = false;
                 if (_thermalProfileInfoText != null)
