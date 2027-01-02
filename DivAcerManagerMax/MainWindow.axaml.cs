@@ -406,28 +406,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         UpdateBacklightSlotAvailability();
 
-        var isPluggedIn = _powerToggleSwitch?.IsChecked ?? false;
+        UpdateProfileButtons();
 
-        if (_lowPowerProfileButton != null)
-            _lowPowerProfileButton.IsVisible = _lowPowerProfileButton.IsEnabled && !isPluggedIn;
-
-        if (_quietProfileButton != null)
-            _quietProfileButton.IsVisible = _quietProfileButton.IsEnabled && isPluggedIn;
-
-        if (_balancedProfileButton != null)
-            _balancedProfileButton.IsVisible = _balancedProfileButton.IsEnabled;
-
-        if (_performanceProfileButton != null)
-            _performanceProfileButton.IsVisible = _performanceProfileButton.IsEnabled && isPluggedIn;
-
-        if (_turboProfileButton != null)
-            _turboProfileButton.IsVisible = _turboProfileButton.IsEnabled && isPluggedIn;
-
-        if (_balancedProfileButton != null &&
-            ((_lowPowerProfileButton?.IsChecked == true && !_lowPowerProfileButton.IsVisible) ||
-             (_quietProfileButton?.IsChecked == true && !_quietProfileButton.IsVisible) ||
-             (_performanceProfileButton?.IsChecked == true && !_performanceProfileButton.IsVisible) ||
-             (_turboProfileButton?.IsChecked == true && !_turboProfileButton.IsVisible)))
+        // Unplugged: leave the profiles meant for AC power
+        if (_powerToggleSwitch?.IsChecked == false && _balancedProfileButton != null &&
+            (_quietProfileButton?.IsChecked == true || _performanceProfileButton?.IsChecked == true ||
+             _turboProfileButton?.IsChecked == true))
             _balancedProfileButton.IsChecked = true;
     }
 
@@ -515,7 +499,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             {
                 var shouldShow = isPluggedIn ? config.showOnAC : config.showOnBattery;
                 config.button.IsEnabled = true;
-                config.button.IsVisible = shouldShow || AppState.DevMode;
+                // The desktop's power menu can select any profile, such as Eco on AC: always show the active one
+                config.button.IsVisible = shouldShow || AppState.DevMode ||
+                                          profileKey == _settings.ThermalProfile.Current?.ToLower();
             }
         }
 
