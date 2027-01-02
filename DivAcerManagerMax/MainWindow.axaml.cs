@@ -578,6 +578,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         try
         {
             var settings = await _client.GetAllSettingsAsync();
+            ShowBatteryLimit(settings);
             // IsCalibrating: the user may have pressed Stop in the meantime
             if (settings.BatteryCalibration?.Trim() != "0" || !IsCalibrating) return;
 
@@ -596,6 +597,27 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         finally
         {
             _calibrationTimer.Start();
+        }
+    }
+
+    /// <summary>
+    ///     The daemon pauses the limit during a calibration.
+    /// </summary>
+    private void ShowBatteryLimit(DAMXSettings settings)
+    {
+        if (_settings != null) _settings.BatteryLimiter = settings.BatteryLimiter;
+        SetCheckBox(_batteryLimitCheckBox, IsEnabledSetting(settings.BatteryLimiter));
+    }
+
+    private async Task RefreshBatteryLimitAsync()
+    {
+        try
+        {
+            ShowBatteryLimit(await _client.GetAllSettingsAsync());
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to refresh the battery limit: {ex.Message}");
         }
     }
 
@@ -1051,6 +1073,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (!_isConnected) return;
         ShowCalibration(true);
         if (!await _client.SetBatteryCalibrationAsync(true)) ShowCalibration(false);
+        await RefreshBatteryLimitAsync();
     }
 
     private async void StopCalibrationButton_Click(object sender, RoutedEventArgs e)
@@ -1058,6 +1081,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (!_isConnected) return;
         ShowCalibration(false);
         if (!await _client.SetBatteryCalibrationAsync(false)) ShowCalibration(true);
+        await RefreshBatteryLimitAsync();
     }
 
     private async void BatteryLimitCheckBox_Click(object sender, RoutedEventArgs e)

@@ -234,6 +234,8 @@
                                             <TextBlock
                                                 Text="Battery calibration will fully charge, drain, and recharge your battery."
                                                 TextWrapping="Wrap" Margin="0 5 0 0" Opacity="0.7" />
+                                            <TextBlock Text="The 80% charge limit is paused until the calibration ends."
+                                                       TextWrapping="Wrap" Margin="0 5 0 0" Opacity="0.7" />
                                             <TextBlock Text="Do not unplug AC power or suspend the laptop during calibration."
                                                        Foreground="#FFA500" Margin="0 5 0 0" />
                                         </StackPanel>

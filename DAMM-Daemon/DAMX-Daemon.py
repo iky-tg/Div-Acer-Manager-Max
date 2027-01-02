@@ -23,6 +23,7 @@ import traceback
 from pathlib import Path
 from enum import Enum
 from PowerSourceDetection import PowerSourceDetector 
+import BatteryCalibration
 import BootLogo
 import KeyboardBacklight
 import NitroButton
@@ -167,6 +168,9 @@ class DAMXManager:
 
         # Only set on models whose keyboard brightness the driver can change
         self.keyboard_backlight = None
+
+        # Only set with a charge limit, to pause it during a calibration
+        self.battery_calibration = None
 
     def _get_restart_attempts(self) -> int:
         """Get current restart attempt count"""
@@ -799,6 +803,14 @@ class DAMXManager:
         if "battery_calibration" not in self.available_features:
             return False
 
+        if self.battery_calibration is not None:
+            try:
+                self.battery_calibration.set_calibration(enabled)
+                return True
+            except (OSError, ValueError) as e:
+                log.error(f"Failed to set the battery calibration: {e}")
+                return False
+
         return self._write_file(
             os.path.join(self.base_path, "battery_calibration"),
             "1" if enabled else "0"
@@ -815,6 +827,14 @@ class DAMXManager:
         """Set battery limiter status"""
         if "battery_limiter" not in self.available_features:
             return False
+
+        if self.battery_calibration is not None:
+            try:
+                self.battery_calibration.set_limit(enabled)
+                return True
+            except OSError as e:
+                log.error(f"Failed to set the battery limit: {e}")
+                return False
 
         return self._write_file(
             os.path.join(self.base_path, "battery_limiter"),
@@ -1096,6 +1116,12 @@ class DAMXManager:
 
         if self.keyboard_backlight:
             settings["keyboard_backlight"] = self.keyboard_backlight.status()
+
+        if self.battery_calibration is not None:
+            try:
+                self.battery_calibration.check()  # so that the limit below is up to date
+            except (OSError, ValueError) as e:
+                log.warning(f"Could not restore the battery limit: {e}")
 
         if "battery_calibration" in self.available_features:
             settings["battery_calibration"] = self.get_battery_calibration()
@@ -1778,6 +1804,11 @@ class DAMXDaemon:
             # Initialize power monitor (started in run())
             self.power_monitor = PowerSourceDetector(self.manager)
 
+            if {"battery_calibration", "battery_limiter"} <= self.manager.available_features:
+                self.manager.battery_calibration = BatteryCalibration.BatteryCalibration(
+                    os.path.join(self.manager.base_path, "battery_calibration"),
+                    os.path.join(self.manager.base_path, "battery_limiter"))
+
             if "keyboard_backlight" in self.manager.available_features:
                 self.manager.keyboard_backlight = KeyboardBacklight.KeyboardBacklight(
                     os.path.join(self.manager.base_path, "keyboard_brightness"),
@@ -1825,6 +1856,8 @@ class DAMXDaemon:
             ProfileSync.start(self.manager)
             if self.manager.keyboard_backlight:
                 self.manager.keyboard_backlight.start()
+            if self.manager.battery_calibration:
+                self.manager.battery_calibration.start()
             ProfileRestore.schedule(self.manager, self.power_monitor._is_ac_connected)
             self.server.start()
             # Start keyboard monitoring
