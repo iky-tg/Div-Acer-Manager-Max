@@ -339,6 +339,31 @@ public class DAMXClient : IDisposable
     }
 
     /// <summary>
+    ///     The profiles that the daemon switches to while a game runs, by game. Throws with the daemon's reason.
+    /// </summary>
+    public async Task<Dictionary<string, string>> GetGameProfilesAsync()
+    {
+        return GameProfiles(await SendCommandAsync("get_game_profiles"));
+    }
+
+    /// <summary>
+    ///     Change the profile of a game: null to leave the profile alone. Throws with the daemon's reason.
+    /// </summary>
+    public async Task<Dictionary<string, string>> SetGameProfileAsync(string game, string? profile)
+    {
+        return GameProfiles(await SendCommandAsync("set_game_profile",
+            new Dictionary<string, object> { { "game", game }, { "profile", profile! } }));
+    }
+
+    private static Dictionary<string, string> GameProfiles(JsonDocument reply)
+    {
+        var root = reply.RootElement;
+        if (!root.GetProperty("success").GetBoolean())
+            throw new InvalidOperationException(root.TryGetProperty("error", out var error) ? error.GetString() : "Unknown error");
+        return root.GetProperty("data").Deserialize<Dictionary<string, string>>()!;
+    }
+
+    /// <summary>
     ///     Set battery calibration
     /// </summary>
     /// <param name="enabled">Start or stop calibration</param>

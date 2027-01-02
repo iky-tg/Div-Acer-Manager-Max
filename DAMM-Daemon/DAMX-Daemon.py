@@ -25,6 +25,7 @@ from enum import Enum
 from PowerSourceDetection import PowerSourceDetector 
 import BatteryCalibration
 import BootLogo
+import GameProfiles
 import KeyboardBacklight
 import NitroButton
 import ProfileRestore
@@ -33,7 +34,7 @@ from typing import Dict, List, Tuple, Set, Optional
 # from KeyboardMonitor import KeyboardMonitor
 
 # Constants
-VERSION = "0.5.6"
+VERSION = "0.5.7"
 SOCKET_PATH = "/var/run/DAMX.sock"
 LOG_PATH = "/var/log/DAMX_Daemon_Log.log"
 CONFIG_PATH = "/etc/DAMX_Daemon/config.ini"
@@ -168,6 +169,7 @@ class DAMXManager:
 
         # Only set on models whose keyboard brightness the driver can change
         self.keyboard_backlight = None
+        self.game_profiles = None
 
         # Only set with a charge limit, to pause it during a calibration
         self.battery_calibration = None
@@ -1368,6 +1370,20 @@ class DaemonServer:
                 except (OSError, ValueError) as e:
                     return {"success": False, "error": str(e)}
 
+            elif command in ("get_game_profiles", "set_game_profile"):
+                if not self.manager.game_profiles:
+                    return {
+                        "success": False,
+                        "error": "Thermal profile is not supported on this device"
+                    }
+                if command == "get_game_profiles":
+                    return {"success": True, "data": self.manager.game_profiles.get()}
+                try:
+                    return {"success": True,
+                            "data": self.manager.game_profiles.set(params.get("game"), params.get("profile"))}
+                except (OSError, ValueError) as e:
+                    return {"success": False, "error": str(e)}
+
             elif command == "set_battery_calibration":
                 # Check if feature is available
                 if "battery_calibration" not in self.manager.available_features:
@@ -1815,6 +1831,9 @@ class DAMXDaemon:
                     os.path.join(self.manager.base_path, "keyboard_brightness"),
                     os.path.join(self.manager.base_path, "backlight_timeout"), self.power_monitor._is_ac_connected)
 
+            if "thermal_profile" in self.manager.available_features:
+                self.manager.game_profiles = GameProfiles.GameProfiles(self.manager, self.power_monitor._is_ac_connected)
+
             # Log detected features
             features_str = ", ".join(sorted(self.manager.available_features))
             log.info(f"Detected features: {features_str}")
@@ -1860,6 +1879,8 @@ class DAMXDaemon:
             if self.manager.battery_calibration:
                 self.manager.battery_calibration.start()
             ProfileRestore.schedule(self.manager, self.power_monitor._is_ac_connected)
+            if self.manager.game_profiles:
+                self.manager.game_profiles.start()
             self.server.start()
             # Start keyboard monitoring
             

@@ -43,6 +43,8 @@
             <TextBlock Text="{l:Tr 'Detected Games'}" FontWeight="SemiBold" Margin="0 20 0 5" />
             <TextBlock x:Name="NoGameText" Text="{l:Tr 'Start a game: it will show up here with its frame rate.'}" Opacity="0.7" />
             <StackPanel x:Name="GamesPanel" Spacing="8" />
+            <TextBlock x:Name="ProfilesHint" IsVisible="False" Opacity="0.7" TextWrapping="Wrap" Margin="0 12 0 0"
+                       Text="{l:Tr 'DAMX switches to the profile of a game when it starts, and back when it is closed. Auto looks for the quietest profile that holds the frame rate limit, or 60 FPS without a limit. On battery, only Auto and Balanced apply.'}" />
         </StackPanel>
     </Border>
 </UserControl>
