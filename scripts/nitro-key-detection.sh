@@ -78,6 +78,7 @@ USER_ID=$(id -u "$TARGET_USER")
 DISPLAY=""
 XAUTHORITY=""
 WAYLAND_DISPLAY=""
+LANGUAGE_ENV=() # of the desktop: this service may run in another language
 
 # Wait (up to 60s) for a target-user process with useful graphical session env.
 for _ in $(seq 1 60); do
@@ -98,6 +99,7 @@ for _ in $(seq 1 60); do
             fi
 
             if [ -n "$DISPLAY" ] || [ -n "$WAYLAND_DISPLAY" ]; then
+                mapfile -t LANGUAGE_ENV < <(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | grep -aE '^(LANG|LANGUAGE|LC_[A-Z]+)=' || true)
                 break 2
             fi
         fi
@@ -168,5 +170,5 @@ watch_button | while read -r _line; do
         XAUTHORITY="$XAUTHORITY" \
         XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
         DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
-        DAMX &
+        "${LANGUAGE_ENV[@]}" DAMX &
 done

@@ -1201,6 +1201,7 @@ uninstall() {
 
   # When the keyboard backlight is on or off. An update keeps it.
   rm -f /var/lib/damx/keyboard-backlight.json
+  rm -f /var/lib/damx/last-calibration /var/lib/damx/calibration-progress
 
   # Start at login, set from the tray icon. An update keeps it.
   local user_home

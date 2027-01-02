@@ -65,12 +65,12 @@ public partial class InternalsManager : Window
             await Task.Delay(1000);
 
             ReinitializeDamxGUI();
-            await ShowMessagebox("Restarting Suite", "Restarting Suite and refreshing GUI, please wait");
+            await ShowMessagebox(Tr.Get("Restarting Suite"), Tr.Get("Restarting Suite and refreshing GUI, please wait"));
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error in RestartSuiteButton: {ex.Message}");
-            await ShowMessagebox("Error", $"Failed to restart suite: {ex.Message}");
+            await ShowMessagebox(Tr.Get("Error"), Tr.Format("Failed to restart suite: {0}", Tr.Error(ex.Message)));
         }
     }
 
@@ -83,13 +83,13 @@ public partial class InternalsManager : Window
             Console.WriteLine("Force Predator Model Command Sent");
             await Task.Delay(1000);
             ReinitializeDamxGUI();
-            await ShowMessagebox("Forcing Predator Model",
-                "Restarting Drivers with predator_v4 parameter with daemon and refreshing GUI, please wait");
+            await ShowMessagebox(Tr.Get("Forcing Predator Model"),
+                Tr.Get("Restarting Drivers with predator_v4 parameter with daemon and refreshing GUI, please wait"));
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error in ForcePredatorButton: {ex.Message}");
-            await ShowMessagebox("Error", $"Failed to force predator model: {ex.Message}");
+            await ShowMessagebox(Tr.Get("Error"), Tr.Format("Failed to force predator model: {0}", Tr.Error(ex.Message)));
         }
     }
 
@@ -102,13 +102,13 @@ public partial class InternalsManager : Window
             Console.WriteLine("Force Nitro Model Command Sent");
             await Task.Delay(1000);
             ReinitializeDamxGUI();
-            await ShowMessagebox("Forcing Nitro Model",
-                "Restarting Drivers with nitro_v4 parameter with daemon and refreshing GUI, please wait");
+            await ShowMessagebox(Tr.Get("Forcing Nitro Model"),
+                Tr.Get("Restarting Drivers with nitro_v4 parameter with daemon and refreshing GUI, please wait"));
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error in ForceNitroButton: {ex.Message}");
-            await ShowMessagebox("Error", $"Failed to force nitro model: {ex.Message}");
+            await ShowMessagebox(Tr.Get("Error"), Tr.Format("Failed to force nitro model: {0}", Tr.Error(ex.Message)));
         }
     }
 
@@ -122,13 +122,13 @@ public partial class InternalsManager : Window
 
             await Task.Delay(1000);
             ReinitializeDamxGUI();
-            await ShowMessagebox("Restarting Daemon",
-                "Restarting Daemon refreshing GUI, please wait");
+            await ShowMessagebox(Tr.Get("Restarting Daemon"),
+                Tr.Get("Restarting Daemon refreshing GUI, please wait"));
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error in RestartDaemon: {ex.Message}");
-            await ShowMessagebox("Error", $"Failed to restart daemon: {ex.Message}");
+            await ShowMessagebox(Tr.Get("Error"), Tr.Format("Failed to restart daemon: {0}", Tr.Error(ex.Message)));
         }
     }
 
@@ -153,14 +153,14 @@ public partial class InternalsManager : Window
                 _mainWindow._client.SendCommandAsync("force_enable_all");
             Console.WriteLine("Force Enable All Features Command Sent");
             await Task.Delay(1000);
-            await ShowMessagebox("Forcing All Features",
-                "Initializing Drivers with enable_all parameter. Restarting daemon and refreshing GUI, please wait");
+            await ShowMessagebox(Tr.Get("Forcing All Features"),
+                Tr.Get("Initializing Drivers with enable_all parameter. Restarting daemon and refreshing GUI, please wait"));
             ReinitializeDamxGUI();
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error in ForceEnableAll: {ex.Message}");
-            await ShowMessagebox("Error", $"Failed to force enable all: {ex.Message}");
+            await ShowMessagebox(Tr.Get("Error"), Tr.Format("Failed to force enable all: {0}", Tr.Error(ex.Message)));
         }
     }
 
@@ -184,23 +184,23 @@ public partial class InternalsManager : Window
             switch (comboBox.SelectedIndex)
             {
                 case 0:
-                    await SendParameterCommand("remove_modprobe_parameter", "Removing Modprobe Parameter");
+                    await SendParameterCommand("remove_modprobe_parameter", Tr.Get("Removing Modprobe Parameter"));
                     break;
                 case 1:
-                    await SendParameterCommand("set_modprobe_parameter_predator", "Setting Predator Parameter");
+                    await SendParameterCommand("set_modprobe_parameter_predator", Tr.Get("Setting Predator Parameter"));
                     break;
                 case 2:
-                    await SendParameterCommand("set_modprobe_parameter_nitro", "Setting Nitro Parameter");
+                    await SendParameterCommand("set_modprobe_parameter_nitro", Tr.Get("Setting Nitro Parameter"));
                     break;
                 case 3:
-                    await SendParameterCommand("set_modprobe_parameter_enable_all", "Setting Enable All Parameter");
+                    await SendParameterCommand("set_modprobe_parameter_enable_all", Tr.Get("Setting Enable All Parameter"));
                     break;
             }
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error in ForceParameterPermanently_OnSelectionChanged: {ex.Message}");
-            await ShowMessagebox("Error", $"Failed to change parameter: {ex.Message}");
+            await ShowMessagebox(Tr.Get("Error"), Tr.Format("Failed to change parameter: {0}", Tr.Error(ex.Message)));
         }
         finally
         {
@@ -212,7 +212,7 @@ public partial class InternalsManager : Window
     {
         if (!_mainWindow._client.IsConnected)
         {
-            await ShowMessagebox("Error", "Daemon is not connected");
+            await ShowMessagebox(Tr.Get("Error"), Tr.Get("Daemon is not connected"));
             return;
         }
 
@@ -222,7 +222,7 @@ public partial class InternalsManager : Window
             _mainWindow._client.SendCommandAsync(command);
             Console.WriteLine($"Command '{command}' sent");
 
-            await ShowMessagebox("Success", $"{actionName} command sent successfully");
+            await ShowMessagebox(Tr.Get("Success"), Tr.Format("{0}: command sent successfully", actionName));
 
             // Wait a moment for the command to process
             await Task.Delay(500);
@@ -241,7 +241,7 @@ public partial class InternalsManager : Window
         catch (Exception ex)
         {
             Console.WriteLine($"Error sending parameter command: {ex.Message}");
-            await ShowMessagebox("Error", $"Failed to {actionName}: {ex.Message}");
+            await ShowMessagebox(Tr.Get("Error"), Tr.Format("{0}: failed: {1}", actionName, Tr.Error(ex.Message)));
         }
     }
 

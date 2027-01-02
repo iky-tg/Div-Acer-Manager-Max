@@ -31,11 +31,11 @@ public class DamxTrayIcon
     // Same names, and same choice on battery and on AC, as in the main window
     private static readonly (string Key, string Name, bool OnBattery, bool OnAc)[] Profiles =
     [
-        ("low-power", "Eco", true, false),
-        ("quiet", "Quiet", false, true),
-        ("balanced", "Balanced", true, true),
-        ("balanced-performance", "Performance", false, true),
-        ("performance", "Turbo", false, true)
+        ("low-power", Tr.Get("Eco"), true, false),
+        ("quiet", Tr.Get("Quiet"), false, true),
+        ("balanced", Tr.Get("Balanced"), true, true),
+        ("balanced-performance", Tr.Get("Performance"), false, true),
+        ("performance", Tr.Get("Turbo"), false, true)
     ];
 
     private readonly DAMXClient _client = new();
@@ -157,13 +157,13 @@ public class DamxTrayIcon
         if (icon == _shownIcon) return;
 
         _trayIcon.Icon = LoadIcon(icon);
-        _trayIcon.ToolTipText = !state.HasDriver ? "DAMX: driver not active"
+        _trayIcon.ToolTipText = !state.HasDriver ? Tr.Get("DAMX: driver not active")
             : profile.Key != null ? $"DAMX: {profile.Name}"
             : "DAMX";
         _shownIcon = icon;
 
         if (!state.HasDriver)
-            Notify("The Acer driver (linuwu_sense) is not active. Profiles and fans cannot be controlled.");
+            Notify(Tr.Get("The Acer driver (linuwu_sense) is not active. Profiles and fans cannot be controlled."));
     }
 
     private void ShowMenu(State state)
@@ -180,7 +180,7 @@ public class DamxTrayIcon
         items.Clear();
 
         if (!state.HasDriver)
-            items.Add(new NativeMenuItem("⚠ Driver not active") { IsEnabled = false });
+            items.Add(new NativeMenuItem("⚠ " + Tr.Get("Driver not active")) { IsEnabled = false });
 
         foreach (var profile in profiles)
             items.Add(Item(profile.Name, () => SetProfile(profile.Key), MenuItemToggleType.Radio,
@@ -193,16 +193,16 @@ public class DamxTrayIcon
             items.Add(new NativeMenuItemSeparator());
         }
 
-        items.Add(Item("Open DAMX", _showWindow));
-        items.Add(Item("Start minimized at login", () => SetAutostart(!state.Autostart), MenuItemToggleType.CheckBox,
+        items.Add(Item(Tr.Get("Open DAMX"), _showWindow));
+        items.Add(Item(Tr.Get("Start minimized at login"), () => SetAutostart(!state.Autostart), MenuItemToggleType.CheckBox,
             state.Autostart));
         items.Add(new NativeMenuItemSeparator());
-        items.Add(Item("Quit", _quit));
+        items.Add(Item(Tr.Get("Quit"), _quit));
     }
 
     private NativeMenuItem FpsLimitItem(string current)
     {
-        var item = new NativeMenuItem($"Frame rate limit: {FpsLimiter.RateName(current)}") { Menu = new NativeMenu() };
+        var item = new NativeMenuItem(Tr.Format("Frame rate limit: {0}", FpsLimiter.RateName(current))) { Menu = new NativeMenu() };
         foreach (var rate in FpsLimiter.Rates)
             item.Menu.Items.Add(Item(FpsLimiter.RateName(rate), () => SetFpsLimit(rate), MenuItemToggleType.Radio,
                 rate == current));
@@ -219,7 +219,7 @@ public class DamxTrayIcon
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Notify($"The frame rate limit was not changed: {ex.Message}");
+            Notify(Tr.Format("The frame rate limit was not changed: {0}", ex.Message));
         }
 
         RefreshMenu();
@@ -247,7 +247,7 @@ public class DamxTrayIcon
             Console.WriteLine($"Failed to set the thermal profile: {ex.Message}");
         }
 
-        if (!done) Notify("The profile was not changed: the DAMX service refused it or is not running.");
+        if (!done) Notify(Tr.Get("The profile was not changed: the DAMX service refused it or is not running."));
         RefreshMenu();
     }
 
@@ -259,7 +259,7 @@ public class DamxTrayIcon
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Notify($"The start at login was not changed: {ex.Message}");
+            Notify(Tr.Format("The start at login was not changed: {0}", ex.Message));
         }
 
         RefreshMenu();

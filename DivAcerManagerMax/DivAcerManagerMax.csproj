@@ -38,6 +38,7 @@
         <AvaloniaResource Include="Assets\Tray\*.png"/>
         <!-- Made by FpsLayer/build.sh -->
         <AvaloniaResource Include="Assets\FpsLayer\*.so"/>
+        <EmbeddedResource Include="Languages\*.json" LogicalName="Languages.%(Filename)%(Extension)"/>
         <None Remove="iconTransparent.png"/>
         <AvaloniaResource Include="iconTransparent.png"/>
         <None Remove="icon.png"/>

@@ -128,7 +128,7 @@ public partial class FpsLimiterCard : UserControl
         var state = new TextBlock { Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0) };
         _gameStates[name] = state;
 
-        const string sameAsAll = "Same as all";
+        var sameAsAll = Tr.Get("Same as all");
         var own = _settings.Games.GetValueOrDefault(name);
         var rates = WithCurrent(own ?? FpsLimiter.Off).ToList();
         var choice = new ComboBox { Width = 150 };
@@ -178,7 +178,7 @@ public partial class FpsLimiterCard : UserControl
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DamxTrayIcon.Notify($"The frame rate limit was not changed: {ex.Message}");
+            DamxTrayIcon.Notify(Tr.Format("The frame rate limit was not changed: {0}", ex.Message));
             _shown = null; // show what is really set
         }
     }

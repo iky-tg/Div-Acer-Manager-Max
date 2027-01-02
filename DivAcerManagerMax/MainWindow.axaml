@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:DivAcerManagerMax"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:views="clr-namespace:DivAcerManagerMax"
@@ -50,23 +51,23 @@
             <TabControl Grid.Row="1" Margin="10,0,10,10" CornerRadius="20" Background="#18181b" BorderBrush="#18181b"
                         BorderThickness="5" TabStripPlacement="Left">
 
-                <TabItem Header="Dashboard">
+                <TabItem Header="{l:Tr 'Dashboard'}">
 
                     <views:Dashboard />
 
                 </TabItem>
 
                 <!-- Power & Performance Tab -->
-                <TabItem Header="Power &amp; Performance">
+                <TabItem Header="{l:Tr 'Power &amp; Performance'}">
                     <ScrollViewer>
                         <StackPanel Margin="10,0,20,0">
-                            <TextBlock Text="Power &amp; Performance" Classes="SectionHeader" />
+                            <TextBlock Text="{l:Tr 'Power &amp; Performance'}" Classes="SectionHeader" />
 
                             <Border Classes="Card" x:Name="ThermalProfilePanel">
                                 <StackPanel>
                                     <!-- Header row with switch -->
                                     <Grid ColumnDefinitions="*,Auto" Margin="0 0 0 10">
-                                        <TextBlock Text="Performance Profiles" Classes="SubHeader"
+                                        <TextBlock Text="{l:Tr 'Performance Profiles'}" Classes="SubHeader"
                                                    VerticalAlignment="Center" />
                                         <ToggleSwitch x:Name="PluggedInToggleSwitch" Grid.Column="1"
                                                       VerticalAlignment="Center" IsChecked="True"
@@ -80,7 +81,7 @@
                                         </ToggleSwitch>
                                     </Grid>
 
-                                    <TextBlock Text="Configure thermal profiles to balance performance and temperature"
+                                    <TextBlock Text="{l:Tr 'Configure thermal profiles to balance performance and temperature'}"
                                                Opacity="0.7" Margin="0 0 0 10" />
 
                                     <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="0 10">
@@ -90,7 +91,7 @@
                                                          Margin="0 0 15 0" IsVisible="False">
                                                 <StackPanel>
                                                     <material:MaterialIcon Kind="Leaf" Width="48" Height="48" />
-                                                    <TextBlock Text="Eco" HorizontalAlignment="Center" />
+                                                    <TextBlock Text="{l:Tr 'Eco'}" HorizontalAlignment="Center" />
                                                 </StackPanel>
                                             </RadioButton>
 
@@ -98,7 +99,7 @@
                                                          Margin="0 0 15 0">
                                                 <StackPanel>
                                                     <material:MaterialIcon Kind="FanMinus" Width="48" Height="48" />
-                                                    <TextBlock Text="Quiet" HorizontalAlignment="Center" />
+                                                    <TextBlock Text="{l:Tr 'Quiet'}" HorizontalAlignment="Center" />
                                                 </StackPanel>
                                             </RadioButton>
 
@@ -106,7 +107,7 @@
                                                          Margin="0 0 15 0" IsChecked="True">
                                                 <StackPanel>
                                                     <material:MaterialIcon Kind="Bicycle" Width="48" Height="48" />
-                                                    <TextBlock Text="Balanced" HorizontalAlignment="Center" />
+                                                    <TextBlock Text="{l:Tr 'Balanced'}" HorizontalAlignment="Center" />
                                                 </StackPanel>
                                             </RadioButton>
 
@@ -114,7 +115,7 @@
                                                          Margin="0 0 15 0">
                                                 <StackPanel>
                                                     <material:MaterialIcon Kind="CarSide" Width="48" Height="48" />
-                                                    <TextBlock Text="Performance" HorizontalAlignment="Center" />
+                                                    <TextBlock Text="{l:Tr 'Performance'}" HorizontalAlignment="Center" />
                                                 </StackPanel>
                                             </RadioButton>
 
@@ -122,14 +123,14 @@
                                                          Margin="0 0 15 0">
                                                 <StackPanel>
                                                     <material:MaterialIcon Kind="RocketLaunch" Width="48" Height="48" />
-                                                    <TextBlock Text="Turbo" HorizontalAlignment="Center" />
+                                                    <TextBlock Text="{l:Tr 'Turbo'}" HorizontalAlignment="Center" />
                                                 </StackPanel>
                                             </RadioButton>
                                         </StackPanel>
                                     </Grid>
 
                                     <TextBlock x:Name="ThermalProfileInfoText" Opacity="0.7"
-                                               Text="Performance profiles are preset modes that control your device's speed, power use, and cooling:"
+                                               Text="{l:Tr 'Performance profiles are preset modes that control your device\'s speed, power use, and cooling:'}"
                                                HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
@@ -137,8 +138,8 @@
                             <!-- Fan Speed Control -->
                             <Border Classes="Card" x:Name="FanControlPanel">
                                 <StackPanel>
-                                    <TextBlock Text="Fan Speed Control" Classes="SubHeader" />
-                                    <TextBlock Text="Set custom fan speeds for CPU and GPU" Opacity="0.7"
+                                    <TextBlock Text="{l:Tr 'Fan Speed Control'}" Classes="SubHeader" />
+                                    <TextBlock Text="{l:Tr 'Set custom fan speeds for CPU and GPU'}" Opacity="0.7"
                                                Margin="0 0 0 10" />
 
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -146,7 +147,7 @@
                                                      Margin="0 0 15 0" IsChecked="True">
                                             <StackPanel>
                                                 <material:MaterialIcon Kind="AutoAwesome" Width="48" Height="48" />
-                                                <TextBlock Text="Auto" HorizontalAlignment="Center" />
+                                                <TextBlock Text="{l:Tr 'Auto'}" HorizontalAlignment="Center" />
                                             </StackPanel>
                                         </RadioButton>
 
@@ -155,7 +156,7 @@
                                                      Click="MaxFanSpeedRadioButton_OnClick">
                                             <StackPanel>
                                                 <material:MaterialIcon Kind="Turbine" Width="48" Height="48" />
-                                                <TextBlock Text="Max" HorizontalAlignment="Center" />
+                                                <TextBlock Text="{l:Tr 'Max'}" HorizontalAlignment="Center" />
                                             </StackPanel>
                                         </RadioButton>
 
@@ -164,13 +165,13 @@
                                             <StackPanel>
                                                 <material:MaterialIcon Kind="CarManualTransmission" Width="48"
                                                                        Height="48" />
-                                                <TextBlock Text="Manual" HorizontalAlignment="Center" />
+                                                <TextBlock Text="{l:Tr 'Manual'}" HorizontalAlignment="Center" />
                                             </StackPanel>
                                         </RadioButton>
 
                                     </StackPanel>
                                     <TextBlock x:Name="ManualDisabledInfoText" Opacity="0.5"
-                                               Text="Manual fan controls are disabled to ensure quiet operation"
+                                               Text="{l:Tr 'Manual fan controls are disabled to ensure quiet operation'}"
                                                HorizontalAlignment="Center" Margin="0,20,0 ,0"
                                                IsVisible="{Binding ElementName=QuietProfileButton, Path=IsChecked}" />
 
@@ -179,28 +180,28 @@
 
                                         <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto"
                                               Margin="0 5">
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="CPU Fan:"
-                                                       VerticalAlignment="Center" Width="80" />
-                                            <Slider x:Name="CpuFanSlider" Grid.Row="0" Grid.Column="1" Value="50" />
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:Tr 'CPU Fan:'}"
+                                                       VerticalAlignment="Center" MinWidth="80" />
+                                            <Slider x:Name="CpuFanSlider" Grid.Row="0" Grid.Column="1" Value="50" Margin="10 0 0 0" />
                                             <TextBlock x:Name="CpuFanTextBlock" Grid.Row="0" Grid.Column="2"
                                                        Text="50%"
                                                        Width="50" TextAlignment="Right" />
 
-                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="GPU Fan:"
-                                                       VerticalAlignment="Center" Width="80" Margin="0 15 0 0" />
+                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{l:Tr 'GPU Fan:'}"
+                                                       VerticalAlignment="Center" MinWidth="80" Margin="0 15 0 0" />
                                             <Slider x:Name="GpuFanSlider" Grid.Row="1" Grid.Column="1" Value="70"
-                                                    Margin="0 15 0 0" />
+                                                    Margin="10 15 0 0" />
                                             <TextBlock x:Name="GpuFanTextBlock" Grid.Row="1" Grid.Column="2"
                                                        Text="70%"
                                                        Width="50" TextAlignment="Right" Margin="0 15 0 0" />
                                         </Grid>
 
                                         <StackPanel Orientation="Horizontal" Margin="0 15 0 0">
-                                            <Button x:Name="SetManualSpeedButton" Content="Apply Fan Settings"
+                                            <Button x:Name="SetManualSpeedButton" Content="{l:Tr 'Apply Fan Settings'}"
                                                     Margin="0 0 10 0" Click="SetManualSpeedButton_OnClick" />
                                         </StackPanel>
 
-                                        <TextBlock Text="Note: Low fan speeds may result in higher temperatures"
+                                        <TextBlock Text="{l:Tr 'Note: Low fan speeds may result in higher temperatures'}"
                                                    Foreground="#FFA500" Margin="0 10 0 0" FontSize="12" />
                                     </StackPanel>
                                 </StackPanel>
@@ -213,36 +214,40 @@
                 </TabItem>
 
                 <!-- Power Controls Tab -->
-                <TabItem Header="Battery Controls" x:Name="BatteryPanel">
+                <TabItem Header="{l:Tr 'Battery Controls'}" x:Name="BatteryPanel">
                     <ScrollViewer>
                         <StackPanel Margin="10,0,20,0">
-                            <TextBlock Text="Power Controls" Classes="SectionHeader" />
+                            <TextBlock Text="{l:Tr 'Power Controls'}" Classes="SectionHeader" />
 
                             <!-- Battery Calibration -->
                             <Border Classes="Card" x:Name="CalibrationControls">
                                 <StackPanel>
-                                    <TextBlock Text="Battery Calibration" Classes="SubHeader" />
+                                    <TextBlock Text="{l:Tr 'Battery Calibration'}" Classes="SubHeader" />
                                     <TextBlock
-                                        Text="Calibrate your battery to get accurate battery percentage readings"
+                                        Text="{l:Tr 'Calibrate your battery to get accurate battery percentage readings'}"
                                         Opacity="0.7" TextWrapping="Wrap" Margin="0 0 0 10" />
 
                                     <Grid ColumnDefinitions="*,Auto" Margin="0 10">
                                         <StackPanel Grid.Column="0">
                                             <TextBlock x:Name="CalibrationStatusTextBlock"
-                                                       Text="Status: Not calibrating" FontWeight="SemiBold" />
+                                                       Text="{l:Tr 'Status: Not calibrating'}" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="LastCalibrationText" IsVisible="False"
+                                                       Margin="0 5 0 0" />
                                             <TextBlock
-                                                Text="Battery calibration will fully charge, drain, and recharge your battery."
+                                                Text="{l:Tr 'Battery calibration will fully charge, drain, and recharge your battery.'}"
                                                 TextWrapping="Wrap" Margin="0 5 0 0" Opacity="0.7" />
-                                            <TextBlock Text="The 80% charge limit is paused until the calibration ends."
+                                            <TextBlock Text="{l:Tr 'The 80% charge limit is paused until the calibration ends.'}"
                                                        TextWrapping="Wrap" Margin="0 5 0 0" Opacity="0.7" />
-                                            <TextBlock Text="Do not unplug AC power or suspend the laptop during calibration."
+                                            <TextBlock Text="{l:Tr 'Do not unplug AC power or suspend the laptop during calibration.'}"
                                                        Foreground="#FFA500" Margin="0 5 0 0" />
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="1" Orientation="Vertical">
-                                            <Button x:Name="StartCalibrationButton" Content="Start Calibration"
+                                            <Button x:Name="StartCalibrationButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                                    Content="{l:Tr 'Start Calibration'}"
                                                     Margin="0 0 0 5" />
-                                            <Button x:Name="StopCalibrationButton" Content="Stop Calibration"
+                                            <Button x:Name="StopCalibrationButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                                    Content="{l:Tr 'Stop Calibration'}"
                                                     IsEnabled="False" Background="#444444" />
                                         </StackPanel>
                                     </Grid>
@@ -252,17 +257,17 @@
                             <!-- Charge Limit -->
                             <Border Classes="Card" x:Name="LimiterControls">
                                 <StackPanel>
-                                    <TextBlock Text="Battery Charge Limit" Classes="SubHeader" />
-                                    <TextBlock Text="Limit maximum battery charge to extend battery lifespan"
+                                    <TextBlock Text="{l:Tr 'Battery Charge Limit'}" Classes="SubHeader" />
+                                    <TextBlock Text="{l:Tr 'Limit maximum battery charge to extend battery lifespan'}"
                                                Opacity="0.7" Margin="0 0 0 10" />
 
                                     <Grid ColumnDefinitions="Auto,*,Auto" Margin="0 10">
                                         <CheckBox x:Name="BatteryLimitCheckBox" Grid.Column="0"
-                                                  Content="Enable Battery Limit" Margin="0 0 10 0" />
-                                        <TextBlock Grid.Column="2" Text="Limit to 80%" VerticalAlignment="Center" />
+                                                  Content="{l:Tr 'Enable Battery Limit'}" Margin="0 0 10 0" />
+                                        <TextBlock Grid.Column="2" Text="{l:Tr 'Limit to 80%'}" VerticalAlignment="Center" />
                                     </Grid>
 
-                                    <TextBlock Text="Recommended for laptops that are frequently connected to AC power"
+                                    <TextBlock Text="{l:Tr 'Recommended for laptops that are frequently connected to AC power'}"
                                                Opacity="0.7" TextWrapping="Wrap" Margin="0 10 0 0" />
                                 </StackPanel>
                             </Border>
@@ -270,17 +275,17 @@
                             <!-- USB Power Delivery -->
                             <Border Classes="Card" x:Name="UsbChargingPanel">
                                 <StackPanel>
-                                    <TextBlock Text="USB Power Delivery" Classes="SubHeader" />
-                                    <TextBlock Text="Configure USB charging when laptop is powered off" Opacity="0.7"
+                                    <TextBlock Text="{l:Tr 'USB Power Delivery'}" Classes="SubHeader" />
+                                    <TextBlock Text="{l:Tr 'Configure USB charging when laptop is powered off'}" Opacity="0.7"
                                                Margin="0 0 0 10" />
 
                                     <ComboBox x:Name="UsbChargingComboBox" SelectedIndex="2" Width="300"
                                               HorizontalAlignment="Left" Margin="0 10"
                                               SelectionChanged="UsbChargingComboBox_OnSelectionChanged">
-                                        <ComboBoxItem Content="Disabled" />
-                                        <ComboBoxItem Content="Until battery reaches 10%" />
-                                        <ComboBoxItem Content="Until battery reaches 20%" />
-                                        <ComboBoxItem Content="Until battery reaches 30%" />
+                                        <ComboBoxItem Content="{l:Tr 'Disabled'}" />
+                                        <ComboBoxItem Content="{l:Tr 'Until battery reaches 10%'}" />
+                                        <ComboBoxItem Content="{l:Tr 'Until battery reaches 20%'}" />
+                                        <ComboBoxItem Content="{l:Tr 'Until battery reaches 30%'}" />
                                     </ComboBox>
 
                                 </StackPanel>
@@ -291,18 +296,18 @@
                 </TabItem>
 
                 <!-- Keyboard Lighting Tab -->
-                <TabItem Header="Keyboard Lighting" x:Name="KeyboardLightingPanel">
+                <TabItem Header="{l:Tr 'Keyboard Lighting'}" x:Name="KeyboardLightingPanel">
                     <ScrollViewer>
                         <StackPanel Margin="10,0,20,0">
-                            <TextBlock Text="Keyboard Lighting" Classes="SectionHeader" />
+                            <TextBlock Text="{l:Tr 'Keyboard Lighting'}" Classes="SectionHeader" />
 
                             <!-- Zone Color Control -->
 
 
                             <Border Classes="Card" x:Name="ZoneColorControlPanel">
                                 <StackPanel>
-                                    <TextBlock Text="Zone Color Control" Classes="SubHeader" />
-                                    <TextBlock Text="Customize colors for each keyboard zone" Opacity="0.7"
+                                    <TextBlock Text="{l:Tr 'Zone Color Control'}" Classes="SubHeader" />
+                                    <TextBlock Text="{l:Tr 'Customize colors for each keyboard zone'}" Opacity="0.7"
                                                Margin="0 0 0 10" />
 
                                     <Grid Margin="0 10">
@@ -325,7 +330,7 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel>
-                                                <TextBlock Text="Zone 1:" VerticalAlignment="Center" Margin="0 0 10 15" />
+                                                <TextBlock Text="{l:Tr 'Zone 1:'}" VerticalAlignment="Center" Margin="0 0 10 15" />
                                                 <Border x:Name="Zone1Border" Background="#4287f5" Height="30"
                                                         CornerRadius="3" Margin="0 0 10 15" IsVisible="False" />
 
@@ -350,7 +355,7 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel>
-                                                <TextBlock Text="Zone 2:" VerticalAlignment="Center" Margin="0 0 10 15" />
+                                                <TextBlock Text="{l:Tr 'Zone 2:'}" VerticalAlignment="Center" Margin="0 0 10 15" />
                                                 <Border x:Name="Zone2Border" Background="#ff5733" Height="30"
                                                         CornerRadius="3" Margin="0 0 10 15" IsVisible="False" />
                                                 <ColorPicker x:Name="Zone2ColorPicker"
@@ -373,7 +378,7 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel>
-                                                <TextBlock Text="Zone 3:" VerticalAlignment="Center" Margin="0 0 10 15" />
+                                                <TextBlock Text="{l:Tr 'Zone 3:'}" VerticalAlignment="Center" Margin="0 0 10 15" />
                                                 <Border x:Name="Zone3Border" Background="#33ff57" Height="30"
                                                         CornerRadius="3" Margin="0 0 10 15" IsVisible="False" />
 
@@ -397,7 +402,7 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel>
-                                                <TextBlock Text="Zone 4:" VerticalAlignment="Center" Margin="0 0 10 15" />
+                                                <TextBlock Text="{l:Tr 'Zone 4:'}" VerticalAlignment="Center" Margin="0 0 10 15" />
                                                 <ColorPicker x:Name="Zone4ColorPicker"
                                                              IsAlphaEnabled="False"
                                                              HexInputAlphaPosition="Trailing"
@@ -417,7 +422,7 @@
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="Brightness:" VerticalAlignment="Center"
+                                            <TextBlock Grid.Column="0" Text="{l:Tr 'Brightness:'}" VerticalAlignment="Center"
                                                        Margin="0 0 10 0" />
                                             <Slider x:Name="KeyBrightnessSlider" Grid.Column="1" Value="100"
                                                     Margin="0 0 10 0" />
@@ -427,7 +432,7 @@
                                     </Grid>
 
 
-                                    <Button x:Name="ApplyKeyboardColorsButton" Content="Apply Zone Colors"
+                                    <Button x:Name="ApplyKeyboardColorsButton" Content="{l:Tr 'Apply Zone Colors'}"
                                             Margin="0 15 0 0" />
                                 </StackPanel>
                             </Border>
@@ -435,32 +440,32 @@
                             <!-- Lighting Effects -->
                             <Border Classes="Card" x:Name="KeyboardEffectsPanel">
                                 <StackPanel>
-                                    <TextBlock Text="Lighting Effects" Classes="SubHeader" />
-                                    <TextBlock Text="Choose dynamic lighting effects for your keyboard" Opacity="0.7"
+                                    <TextBlock Text="{l:Tr 'Lighting Effects'}" Classes="SubHeader" />
+                                    <TextBlock Text="{l:Tr 'Choose dynamic lighting effects for your keyboard'}" Opacity="0.7"
                                                Margin="0 0 0 10" />
 
                                     <ComboBox x:Name="LightingModeComboBox" SelectedIndex="0" Width="200"
                                               HorizontalAlignment="Left" Margin="0 10">
-                                        <ComboBoxItem Content="Static Mode" />
-                                        <ComboBoxItem Content="Breathing Mode" />
-                                        <ComboBoxItem Content="Neon Mode" />
-                                        <ComboBoxItem Content="Wave Mode" />
-                                        <ComboBoxItem Content="Shifting Mode" />
-                                        <ComboBoxItem Content="Zoom Mode" />
-                                        <ComboBoxItem Content="Meteor Mode" />
-                                        <ComboBoxItem Content="Twinkling Mode" />
+                                        <ComboBoxItem Content="{l:Tr 'Static Mode'}" />
+                                        <ComboBoxItem Content="{l:Tr 'Breathing Mode'}" />
+                                        <ComboBoxItem Content="{l:Tr 'Neon Mode'}" />
+                                        <ComboBoxItem Content="{l:Tr 'Wave Mode'}" />
+                                        <ComboBoxItem Content="{l:Tr 'Shifting Mode'}" />
+                                        <ComboBoxItem Content="{l:Tr 'Zoom Mode'}" />
+                                        <ComboBoxItem Content="{l:Tr 'Meteor Mode'}" />
+                                        <ComboBoxItem Content="{l:Tr 'Twinkling Mode'}" />
                                     </ComboBox>
 
                                     <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0 15">
-                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Speed:"
-                                                   VerticalAlignment="Center" Width="80" />
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:Tr 'Speed:'}"
+                                                   VerticalAlignment="Center" MinWidth="80" />
                                         <Slider x:Name="LightingSpeedSlider" Grid.Row="0" Grid.Column="1" Value="5"
                                                 Maximum="9" Minimum="0" IsSnapToTickEnabled="True" TickFrequency="1" />
                                         <TextBlock x:Name="LightSpeedTextBlock" Grid.Row="0" Grid.Column="2" Text="5"
                                                    Width="30" TextAlignment="Right" />
 
-                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Color:"
-                                                   VerticalAlignment="Center" Width="80" Margin="0 15 0 0" />
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{l:Tr 'Color:'}"
+                                                   VerticalAlignment="Center" MinWidth="80" Margin="0 15 0 0" />
                                         <ColorPicker x:Name="LightEffectColorPicker"
                                                      IsAlphaEnabled="False"
                                                      HexInputAlphaPosition="Trailing"
@@ -472,27 +477,27 @@
                                                      Grid.Column="1"
                                                      Width="200" />
 
-                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Direction:"
-                                                   VerticalAlignment="Center" Width="80" Margin="0 15 0 0" />
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{l:Tr 'Direction:'}"
+                                                   VerticalAlignment="Center" MinWidth="80" Margin="0 15 0 0" />
                                         <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal"
                                                     Margin="0 15 0 0">
                                             <RadioButton x:Name="LeftToRightRadioButton" GroupName="DirectionGroup"
                                                          IsChecked="True" Margin="0 0 15 0">
                                                 <StackPanel>
                                                     <material:MaterialIcon Kind="ArrowRight" Width="48" Height="48" />
-                                                    <TextBlock Text="Left To Right" HorizontalAlignment="Center" />
+                                                    <TextBlock Text="{l:Tr 'Left To Right'}" HorizontalAlignment="Center" />
                                                 </StackPanel>
                                             </RadioButton>
                                             <RadioButton x:Name="RightToLeftRadioButton" GroupName="DirectionGroup">
                                                 <StackPanel>
                                                     <material:MaterialIcon Kind="ArrowLeft" Width="48" Height="48" />
-                                                    <TextBlock Text="Right to Left" HorizontalAlignment="Center" />
+                                                    <TextBlock Text="{l:Tr 'Right to Left'}" HorizontalAlignment="Center" />
                                                 </StackPanel>
                                             </RadioButton>
                                         </StackPanel>
                                     </Grid>
 
-                                    <Button x:Name="LightingEffectsApplyButton" Content="Apply Effect" Margin="0 5 0 0" />
+                                    <Button x:Name="LightingEffectsApplyButton" Content="{l:Tr 'Apply Effect'}" Margin="0 5 0 0" />
                                 </StackPanel>
                             </Border>
 
@@ -501,17 +506,17 @@
                             <!-- Back Logo / Lightbar -->
                             <Border Classes="Card" x:Name="BackLogoControls">
                                 <StackPanel>
-                                    <TextBlock Text="Back Logo / Lightbar" Classes="SubHeader" />
-                                    <TextBlock Text="Rear display-lid logo/lightbar color and brightness control."
+                                    <TextBlock Text="{l:Tr 'Back Logo / Lightbar'}" Classes="SubHeader" />
+                                    <TextBlock Text="{l:Tr 'Rear display-lid logo/lightbar color and brightness control.'}"
                                                Opacity="0.7" Margin="0 0 0 10" TextWrapping="Wrap" />
 
                                     <CheckBox x:Name="BackLogoEnabledCheckBox"
-                                              Content="Enable rear logo/lightbar" IsChecked="True"
+                                              Content="{l:Tr 'Enable rear logo/lightbar'}" IsChecked="True"
                                               Margin="0 10" />
 
                                     <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" Margin="0 10">
-                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Color:"
-                                                   VerticalAlignment="Center" Width="90" />
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:Tr 'Color:'}"
+                                                   VerticalAlignment="Center" MinWidth="90" />
                                         <ColorPicker x:Name="BackLogoColorPicker"
                                                      IsAlphaEnabled="False"
                                                      Color="#FFFFFF"
@@ -522,8 +527,8 @@
                                                      Grid.Column="1"
                                                      Width="230" />
 
-                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Brightness:"
-                                                   VerticalAlignment="Center" Width="90" Margin="0 15 0 0" />
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{l:Tr 'Brightness:'}"
+                                                   VerticalAlignment="Center" MinWidth="90" Margin="0 15 0 0" />
                                         <Slider x:Name="BackLogoBrightnessSlider" Grid.Row="1" Grid.Column="1" Value="100"
                                                 Maximum="100" Minimum="0" IsSnapToTickEnabled="True" TickFrequency="1"
                                                 Margin="0 15 10 0" />
@@ -533,36 +538,35 @@
                                     </Grid>
 
                                     <TextBlock x:Name="BackLogoEffectiveText"
-                                               Text="Effective output: RGB #FFFFFF, brightness 100%"
                                                Opacity="0.65" Margin="0 0 0 8" TextWrapping="Wrap" />
 
-                                    <Button x:Name="ApplyBackLogoButton" Content="Apply Logo" Margin="0 5 0 0" />
+                                    <Button x:Name="ApplyBackLogoButton" Content="{l:Tr 'Apply Logo'}" Margin="0 5 0 0" />
                                 </StackPanel>
                             </Border>
 
                             <!-- Keyboard Backlight -->
                             <Border Classes="Card" x:Name="KeyboardBacklightControls" IsVisible="False">
                                 <StackPanel>
-                                    <TextBlock Text="Keyboard Backlight" Classes="SubHeader" />
+                                    <TextBlock Text="{l:Tr 'Keyboard Backlight'}" Classes="SubHeader" />
                                     <TextBlock
-                                        Text="Choose when the keyboard lighting is on or off. The Fn keys can still change it."
+                                        Text="{l:Tr 'Choose when the keyboard lighting is on or off. The Fn keys can still change it.'}"
                                         Opacity="0.7" TextWrapping="Wrap" Margin="0 0 0 10" />
 
-                                    <CheckBox x:Name="BacklightAlwaysOffCheckBox" Content="Turn off the backlight"
+                                    <CheckBox x:Name="BacklightAlwaysOffCheckBox" Content="{l:Tr 'Turn off the backlight'}"
                                               Margin="0 5" Click="KeyboardBacklightCheckBox_OnClick" />
                                     <CheckBox x:Name="BacklightOffOnBatteryCheckBox"
-                                              Content="Turn off the backlight on battery" Margin="0 5"
+                                              Content="{l:Tr 'Turn off the backlight on battery'}" Margin="0 5"
                                               Click="KeyboardBacklightCheckBox_OnClick" />
                                     <CheckBox x:Name="BacklightOnInSlotCheckBox"
-                                              Content="Turn on the backlight only during a time slot" Margin="0 5"
+                                              Content="{l:Tr 'Turn on the backlight only during a time slot'}" Margin="0 5"
                                               Click="KeyboardBacklightCheckBox_OnClick" />
                                     <StackPanel x:Name="BacklightSlotPanel" Orientation="Horizontal" Spacing="10"
                                                 Margin="28 5 0 5">
-                                        <TextBlock Text="From" VerticalAlignment="Center" />
+                                        <TextBlock Text="{l:Tr 'From'}" VerticalAlignment="Center" />
                                         <ComboBox x:Name="BacklightSlotStartComboBox" MinWidth="100"
                                                   MaxDropDownHeight="300"
                                                   SelectionChanged="BacklightSlotComboBox_OnSelectionChanged" />
-                                        <TextBlock Text="to" VerticalAlignment="Center" />
+                                        <TextBlock Text="{l:Tr 'to'}" VerticalAlignment="Center" />
                                         <ComboBox x:Name="BacklightSlotEndComboBox" MinWidth="100"
                                                   MaxDropDownHeight="300"
                                                   SelectionChanged="BacklightSlotComboBox_OnSelectionChanged" />
@@ -575,25 +579,25 @@
                             <!-- Backlight Timeout -->
                             <Border Classes="Card" x:Name="BacklightTimeoutControls">
                                 <StackPanel>
-                                    <TextBlock Text="Backlight Timeout" Classes="SubHeader" />
+                                    <TextBlock Text="{l:Tr 'Backlight Timeout'}" Classes="SubHeader" />
                                     <TextBlock
-                                        Text="Automatically turn off keyboard lighting after period of inactivity"
+                                        Text="{l:Tr 'Automatically turn off keyboard lighting after period of inactivity'}"
                                         Opacity="0.7" Margin="0 0 0 10" />
 
                                     <CheckBox x:Name="BacklightTimeoutCheckBox"
-                                              Content="Enable backlight timeout (30 seconds)" IsChecked="True"
+                                              Content="{l:Tr 'Enable backlight timeout (30 seconds)'}" IsChecked="True"
                                               Margin="0 10" />
                                     <StackPanel x:Name="TimeoutSlotControls" IsVisible="False">
                                         <CheckBox x:Name="TimeoutOffInSlotCheckBox"
-                                                  Content="Disable the timeout during a time slot" Margin="0 5"
+                                                  Content="{l:Tr 'Disable the timeout during a time slot'}" Margin="0 5"
                                                   Click="KeyboardBacklightCheckBox_OnClick" />
                                         <StackPanel x:Name="TimeoutSlotPanel" Orientation="Horizontal" Spacing="10"
                                                     Margin="28 5 0 5">
-                                            <TextBlock Text="From" VerticalAlignment="Center" />
+                                            <TextBlock Text="{l:Tr 'From'}" VerticalAlignment="Center" />
                                             <ComboBox x:Name="TimeoutSlotStartComboBox" MinWidth="100"
                                                       MaxDropDownHeight="300"
                                                       SelectionChanged="BacklightSlotComboBox_OnSelectionChanged" />
-                                            <TextBlock Text="to" VerticalAlignment="Center" />
+                                            <TextBlock Text="{l:Tr 'to'}" VerticalAlignment="Center" />
                                             <ComboBox x:Name="TimeoutSlotEndComboBox" MinWidth="100"
                                                       MaxDropDownHeight="300"
                                                       SelectionChanged="BacklightSlotComboBox_OnSelectionChanged" />
@@ -610,19 +614,19 @@
                 </TabItem>
 
                 <!-- System Settings Tab -->
-                <TabItem Header="System Settings" x:Name="SystemSettingsPanel">
+                <TabItem Header="{l:Tr 'System Settings'}" x:Name="SystemSettingsPanel">
                     <ScrollViewer>
                         <StackPanel Margin="10,0,20,0">
-                            <TextBlock Text="System Settings" Classes="SectionHeader" />
+                            <TextBlock Text="{l:Tr 'System Settings'}" Classes="SectionHeader" />
 
                             <!-- NitroSense Key -->
                             <Border Classes="Card" x:Name="NitroButtonControls" IsVisible="False">
                                 <StackPanel>
-                                    <TextBlock Text="NitroSense Key" Classes="SubHeader" />
+                                    <TextBlock Text="{l:Tr 'NitroSense Key'}" Classes="SubHeader" />
                                     <TextBlock x:Name="NitroButtonDescriptionText" Opacity="0.7"
                                                TextWrapping="Wrap" Margin="0 0 0 10" />
 
-                                    <ToggleSwitch x:Name="NitroButtonToggleSwitch" OnContent="On" OffContent="Off"
+                                    <ToggleSwitch x:Name="NitroButtonToggleSwitch" OnContent="{l:Tr 'On'}" OffContent="{l:Tr 'Off'}"
                                                   Click="NitroButtonToggleSwitch_OnClick" />
                                 </StackPanel>
                             </Border>
@@ -630,11 +634,11 @@
                             <!-- System Tray Icon -->
                             <Border Classes="Card">
                                 <StackPanel>
-                                    <TextBlock Text="System Tray Icon" Classes="SubHeader" />
+                                    <TextBlock Text="{l:Tr 'System Tray Icon'}" Classes="SubHeader" />
                                     <TextBlock x:Name="TrayIconDescriptionText" Opacity="0.7"
                                                TextWrapping="Wrap" Margin="0 0 0 10" />
 
-                                    <ToggleSwitch x:Name="TrayIconToggleSwitch" OnContent="On" OffContent="Off"
+                                    <ToggleSwitch x:Name="TrayIconToggleSwitch" OnContent="{l:Tr 'On'}" OffContent="{l:Tr 'Off'}"
                                                   Click="TrayIconToggleSwitch_OnClick" />
                                 </StackPanel>
                             </Border>
@@ -642,13 +646,13 @@
                             <!-- LCD Override -->
                             <Border Classes="Card" x:Name="LcdOverrideControls">
                                 <StackPanel>
-                                    <TextBlock Text="LCD Override" Classes="SubHeader" />
-                                    <TextBlock Text="Reduce LCD latency and minimize ghosting" Opacity="0.7"
+                                    <TextBlock Text="{l:Tr 'LCD Override'}" Classes="SubHeader" />
+                                    <TextBlock Text="{l:Tr 'Reduce LCD latency and minimize ghosting'}" Opacity="0.7"
                                                Margin="0 0 0 10" />
 
-                                    <CheckBox x:Name="LcdOverrideCheckBox" Content="Enable LCD Override"
+                                    <CheckBox x:Name="LcdOverrideCheckBox" Content="{l:Tr 'Enable LCD Override'}"
                                               IsChecked="True" Margin="0 10" />
-                                    <TextBlock Text="Note: May increase battery consumption" Foreground="#FFA500"
+                                    <TextBlock Text="{l:Tr 'Note: May increase battery consumption'}" Foreground="#FFA500"
                                                FontSize="12" Margin="0 5" />
                                 </StackPanel>
                             </Border>
@@ -657,29 +661,29 @@
                             <Border Classes="Card" x:Name="BootSoundControls">
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel>
-                                        <TextBlock x:Name="BootSoundTitleText" Text="Boot Sound and Animation" Classes="SubHeader" />
+                                        <TextBlock x:Name="BootSoundTitleText" Text="{l:Tr 'Boot Sound and Animation'}" Classes="SubHeader" />
                                         <TextBlock x:Name="BootSoundDescriptionText"
-                                                   Text="Enable or disable custom boot animation and sound" Opacity="0.7"
+                                                   Text="{l:Tr 'Enable or disable custom boot animation and sound'}" Opacity="0.7"
                                                    Margin="0 0 0 10" />
 
                                         <CheckBox x:Name="BootAnimAndSoundCheckBox"
-                                                  Content="Enable boot animation and sound" IsChecked="False" Margin="0 10" />
+                                                  Content="{l:Tr 'Enable boot animation and sound'}" IsChecked="False" Margin="0 10" />
 
-                                        <TextBlock x:Name="BootLogoSubtitleText" Text="Boot Logo" FontWeight="SemiBold" Margin="0 10 0 0" />
+                                        <TextBlock x:Name="BootLogoSubtitleText" Text="{l:Tr 'Boot Logo'}" FontWeight="SemiBold" Margin="0 10 0 0" />
                                         <TextBlock x:Name="BootLogoDescriptionText"
-                                                   Text="The logo shown at power-on while the boot animation is on. JPEG (recommended) or GIF, under 35 MB, at most 40% of the screen resolution."
+                                                   Text="{l:Tr 'The logo shown at power-on while the boot animation is on. JPEG (recommended) or GIF, under 35 MB, at most 40% of the screen resolution.'}"
                                                    Opacity="0.7" TextWrapping="Wrap" Margin="0 5" />
-                                        <TextBlock x:Name="BootLogoStatusText" Text="Current logo: unknown" Margin="0 5" />
+                                        <TextBlock x:Name="BootLogoStatusText" Text="{l:Tr 'Current logo: unknown'}" Margin="0 5" />
                                         <StackPanel Orientation="Horizontal" Spacing="10" Margin="0 5">
-                                            <Button Content="Choose Image..." Click="ChooseBootLogoButton_OnClick" />
-                                            <Button Content="Restore Default" Click="RestoreBootLogoButton_OnClick" />
+                                            <Button Content="{l:Tr 'Choose Image...'}" Click="ChooseBootLogoButton_OnClick" />
+                                            <Button Content="{l:Tr 'Restore Default'}" Click="RestoreBootLogoButton_OnClick" />
                                         </StackPanel>
                                     </StackPanel>
                                     <Border Grid.Column="1" Width="320" Height="200" Margin="16 0 0 0" VerticalAlignment="Center"
                                             Background="Black" BorderBrush="#46464E" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
                                         <Panel>
                                             <Image x:Name="BootLogoPreviewImage" Stretch="Uniform" StretchDirection="DownOnly" />
-                                            <TextBlock x:Name="BootLogoPreviewText" Text="Acer default" Opacity="0.7"
+                                            <TextBlock x:Name="BootLogoPreviewText" Text="{l:Tr 'Acer default'}" Opacity="0.7"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Panel>
                                     </Border>
@@ -689,52 +693,52 @@
                             <!-- System Information -->
                             <Border Classes="Card">
                                 <StackPanel>
-                                    <TextBlock Text="System Information" Classes="SubHeader" />
+                                    <TextBlock Text="{l:Tr 'System Information'}" Classes="SubHeader" />
 
                                     <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
                                           Margin="0 10">
-                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Model:" FontWeight="SemiBold"
-                                                   Width="120" Margin="0 10 0 0" />
-                                        <TextBlock x:Name="ModelNameText" Grid.Row="0" Grid.Column="1" Text="UNKNOWN"
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:Tr 'Model:'}" FontWeight="SemiBold"
+                                                   MinWidth="120" Margin="0 10 0 0" />
+                                        <TextBlock x:Name="ModelNameText" Grid.Row="0" Grid.Column="1" Text="{l:Tr 'UNKNOWN'}"
                                                    Margin="5 10 0 0" />
 
-                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Laptop Type:"
-                                                   FontWeight="SemiBold" Width="120" Margin="0 10 0 0" />
-                                        <TextBlock x:Name="LaptopTypeText" Grid.Row="1" Grid.Column="1" Text="UNKNOWN"
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{l:Tr 'Laptop Type:'}"
+                                                   FontWeight="SemiBold" MinWidth="120" Margin="0 10 0 0" />
+                                        <TextBlock x:Name="LaptopTypeText" Grid.Row="1" Grid.Column="1" Text="{l:Tr 'UNKNOWN'}"
                                                    Margin="5 10 0 0" />
 
-                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Features:" FontWeight="SemiBold"
-                                                   Width="120" Margin="0 10 0 0" />
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{l:Tr 'Features:'}" FontWeight="SemiBold"
+                                                   MinWidth="120" Margin="0 10 0 0" />
                                         <TextBlock x:Name="SupportedFeaturesTextBlock" Grid.Row="2" Grid.Column="1"
-                                                   Text="UNKNOWN" Margin="5 10 0 0" TextWrapping="Wrap" />
+                                                   Text="{l:Tr 'UNKNOWN'}" Margin="5 10 0 0" TextWrapping="Wrap" />
 
-                                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Project Version:"
-                                                   FontWeight="SemiBold" Width="120" Margin="0 10 0 0" />
+                                        <TextBlock Grid.Row="5" Grid.Column="0" Text="{l:Tr 'Project Version:'}"
+                                                   FontWeight="SemiBold" MinWidth="120" Margin="0 10 0 0" />
                                         <TextBlock x:Name="ProjectVersionText" Grid.Row="5" Grid.Column="1"
-                                                   Text="UNKNOWN" Margin="5 10 0 0" />
+                                                   Text="{l:Tr 'UNKNOWN'}" Margin="5 10 0 0" />
 
 
-                                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Daemon Version:"
-                                                   FontWeight="SemiBold" Width="120" Margin="0 10 0 0" />
+                                        <TextBlock Grid.Row="3" Grid.Column="0" Text="{l:Tr 'Daemon Version:'}"
+                                                   FontWeight="SemiBold" MinWidth="120" Margin="0 10 0 0" />
                                         <TextBlock x:Name="DaemonVersionText" Grid.Row="3" Grid.Column="1"
-                                                   Text="UNKNOWN" Margin="5 10 0 0" />
+                                                   Text="{l:Tr 'UNKNOWN'}" Margin="5 10 0 0" />
 
-                                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Driver Version:"
-                                                   FontWeight="SemiBold" Width="120" Margin="0 10 0 0" />
+                                        <TextBlock Grid.Row="4" Grid.Column="0" Text="{l:Tr 'Driver Version:'}"
+                                                   FontWeight="SemiBold" MinWidth="120" Margin="0 10 0 0" />
                                         <TextBlock x:Name="DriverVersionText" Grid.Row="4" Grid.Column="1"
-                                                   Text="UNKNOWN" Margin="5 10 0 0" />
+                                                   Text="{l:Tr 'UNKNOWN'}" Margin="5 10 0 0" />
 
                                     </Grid>
 
                                     <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Stretch">
-                                        <Button x:Name="UpdatesButton" Content="Check for Updates" Margin="0 15 0 0"
+                                        <Button x:Name="UpdatesButton" Content="{l:Tr 'Check for Updates'}" Margin="0 15 0 0"
                                                 Click="UpdatesButton_OnClick" />
-                                        <Button x:Name="DeveloperModeButton" Content="Developer Mode" Margin="0 15 0 0"
+                                        <Button x:Name="DeveloperModeButton" Content="{l:Tr 'Developer Mode'}" Margin="0 15 0 0"
                                                 IsVisible="False"
                                                 Click="DeveloperMode_OnClick" />
-                                        <Button x:Name="IssuePageButton" Content="Issue/Feedback" Margin="0 15 0 0"
+                                        <Button x:Name="IssuePageButton" Content="{l:Tr 'Issue/Feedback'}" Margin="0 15 0 0"
                                                 Click="IssuePageButton_OnClick" />
-                                        <Button x:Name="InternalsManagerButton" Content="Internals Manager"
+                                        <Button x:Name="InternalsManagerButton" Content="{l:Tr 'Internals Manager'}"
                                                 Margin="0 15 0 0"
                                                 Click="InternalsMangerWindow_OnClick" />
 
@@ -773,7 +777,7 @@
                                            HorizontalAlignment="Center" />
                     <StackPanel Spacing="0">
                         <!-- Message -->
-                        <TextBlock Text="Daemon not connected"
+                        <TextBlock Text="{l:Tr 'Daemon not connected'}"
                                    Foreground="White"
                                    FontSize="18"
                                    HorizontalAlignment="Center"
@@ -781,7 +785,7 @@
                                    Margin="0,12,0,0" />
 
                         <TextBlock
-                            Text="Daemon may be initializing. Please wait a minute. If issues persists, check logs."
+                            Text="{l:Tr 'Daemon may be initializing. Please wait a minute. If issues persists, check logs.'}"
                             Foreground="White"
                             FontSize="13"
                             TextWrapping="Wrap"
@@ -789,7 +793,7 @@
                     </StackPanel>
 
                     <!-- Retry Button -->
-                    <Button Content="Retry"
+                    <Button Content="{l:Tr 'Retry'}"
                             Width="100"
                             HorizontalAlignment="Center"
                             HorizontalContentAlignment="Center"

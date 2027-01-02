@@ -143,8 +143,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             if (!IsCalibrating) return;
             // CalibrationTimer_Tick ends DAMX after telling the user
-            DamxTrayIcon.Notify("The battery is calibrating: DAMX keeps running without a window, and will tell you " +
-                                "when it ends. Open DAMX again to see its window.");
+            DamxTrayIcon.Notify(Tr.Get("The battery is calibrating: DAMX keeps running without a window, and will tell you when it ends. Open DAMX again to see its window."));
         }
 
         e.Cancel = true;
@@ -252,6 +251,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         // Set initial GUI version
         if (_guiVersionTextBlock != null)
             _guiVersionTextBlock.Text = $"v{ProjectVersion}";
+        UpdateBackLogoEffectiveText();
     }
 
     private void AttachEventHandlers()
@@ -391,13 +391,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
             if (HasBootLogoSwitch)
             {
-                SetText(nameScope.Find<TextBlock>("BootSoundTitleText"), "Boot Logo");
+                SetText(nameScope.Find<TextBlock>("BootSoundTitleText"), Tr.Get("Boot Logo"));
                 SetText(nameScope.Find<TextBlock>("BootSoundDescriptionText"),
-                    "Show your own logo at power-on, or Acer's when unchecked");
-                SetText(nameScope.Find<TextBlock>("BootLogoSubtitleText"), "Image");
+                    Tr.Get("Show your own logo at power-on, or Acer's when unchecked"));
+                SetText(nameScope.Find<TextBlock>("BootLogoSubtitleText"), Tr.Get("Image"));
                 SetText(nameScope.Find<TextBlock>("BootLogoDescriptionText"),
-                    "JPEG (recommended) or GIF, under 35 MB, at most 40% of the screen resolution.");
-                if (_bootAnimAndSoundCheckBox != null) _bootAnimAndSoundCheckBox.Content = "Show custom boot logo";
+                    Tr.Get("JPEG (recommended) or GIF, under 35 MB, at most 40% of the screen resolution."));
+                if (_bootAnimAndSoundCheckBox != null) _bootAnimAndSoundCheckBox.Content = Tr.Get("Show custom boot logo");
             }
         }
     }
@@ -428,14 +428,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             else
             {
                 await ShowMessageBox(
-                    "Error Connecting to Daemon",
-                    "Failed to connect to DAMX daemon. The Daemon may be initializing please wait.");
+                    Tr.Get("Error Connecting to Daemon"),
+                    Tr.Get("Failed to connect to DAMX daemon. The Daemon may be initializing please wait."));
                 _daemonErrorGrid.IsVisible = true;
             }
         }
         catch (Exception ex)
         {
-            await ShowMessageBox("Error while initializing", $"Error initializing: {ex.Message}");
+            await ShowMessageBox(Tr.Get("Error while initializing"), Tr.Format("Error initializing: {0}", Tr.Error(ex.Message)));
             _daemonErrorGrid.IsVisible = true;
         }
     }
@@ -450,7 +450,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            await ShowMessageBox("Error while loading settings", $"Error loading settings: {ex.Message}");
+            await ShowMessageBox(Tr.Get("Error while loading settings"),
+                Tr.Format("Error loading settings: {0}", Tr.Error(ex.Message)));
             _settings = new DAMXSettings();
             ApplySettingsToUI();
         }
@@ -467,21 +468,21 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 {
                     "low-power",
                     (_lowPowerProfileButton,
-                        "Prioritizes energy efficiency, reduces performance to extend battery life.", true, false)
+                        Tr.Get("Prioritizes energy efficiency, reduces performance to extend battery life."), true, false)
                 },
-                { "quiet", (_quietProfileButton, "Minimizes noise, prioritizes low power and cooling.", false, true) },
+                { "quiet", (_quietProfileButton, Tr.Get("Minimizes noise, prioritizes low power and cooling."), false, true) },
                 {
                     "balanced",
-                    (_balancedProfileButton, "Optimal mix of performance and noise for everyday tasks.", true, true)
+                    (_balancedProfileButton, Tr.Get("Optimal mix of performance and noise for everyday tasks."), true, true)
                 },
                 {
                     "balanced-performance",
-                    (_performanceProfileButton, "Maximizes speed for demanding workloads, higher fan noise", false,
+                    (_performanceProfileButton, Tr.Get("Maximizes speed for demanding workloads, higher fan noise"), false,
                         true)
                 },
                 {
                     "performance",
-                    (_turboProfileButton, "Unleashes peak power for extreme tasks, loudest fans.", false, true)
+                    (_turboProfileButton, Tr.Get("Unleashes peak power for extreme tasks, loudest fans."), false, true)
                 }
             };
 
@@ -565,14 +566,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             var settings = await _client.GetAllSettingsAsync();
             ShowBatteryLimit(settings);
+            ShowLastCalibration(settings.LastCalibration);
             // IsCalibrating: the user may have pressed Stop in the meantime
             if (settings.BatteryCalibration?.Trim() != "0" || !IsCalibrating) return;
 
             var level = ReadBatteryLevel();
-            var message = level == null ? "Calibration ended" : $"Calibration ended (battery at {level}%)";
+            var message = level == null
+                ? Tr.Get("Calibration ended")
+                : Tr.Format("Calibration ended (battery at {0}%)", level);
             ShowCalibration(false);
-            SetText(_calibrationStatusTextBlock, $"Status: {message}");
-            await DamxTrayIcon.Notify($"Battery: {message}");
+            SetText(_calibrationStatusTextBlock, Tr.Format("Status: {0}", message));
+            await DamxTrayIcon.Notify(Tr.Format("Battery: {0}", message));
             // Without the tray icon, DAMX only kept running for the calibration. With it, the window stays hidden.
             if (!IsVisible) Close();
         }
@@ -621,7 +625,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         IsCalibrating = isCalibrating;
         SetEnabled(_startCalibrationButton, !isCalibrating);
         SetEnabled(_stopCalibrationButton, isCalibrating);
-        SetText(_calibrationStatusTextBlock, isCalibrating ? "Status: Calibrating" : "Status: Not calibrating");
+        SetText(_calibrationStatusTextBlock, Tr.Get(isCalibrating ? "Status: Calibrating" : "Status: Not calibrating"));
+    }
+
+    private void ShowLastCalibration(string? date)
+    {
+        var text = this.FindControl<TextBlock>("LastCalibrationText");
+        if (text == null) return;
+
+        text.IsVisible = date != null;
+        text.Text = DateOnly.TryParseExact(date, "yyyy-MM-dd", out var day)
+            ? Tr.Format("Last calibration: {0}", Tr.Date(day))
+            : Tr.Get("Last calibration: none recorded");
     }
 
     private void ApplySettingsToUI()
@@ -633,6 +648,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         // A calibration that has just ended is left to CalibrationTimer_Tick, which tells the user
         if (!IsCalibrating && IsEnabledSetting(_settings.BatteryCalibration)) ShowCalibration(true);
+        ShowLastCalibration(_settings.LastCalibration);
 
         if (!HasBootLogoSwitch)
             SetCheckBox(_bootAnimAndSoundCheckBox, IsEnabledSetting(_settings.BootAnimationSound));
@@ -666,9 +682,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         SetText(_keyBrightnessText, $"{_keyboardBrightness}%");
         SetText(_lightSpeedTextBlock, _lightingSpeed.ToString());
-        SetText(_daemonVersionText, $"v{_settings.Version}");
-        SetText(_driverVersionText, $"v{_settings.DriverVersion}");
-        SetText(_laptopTypeText, _settings.LaptopType);
+        SetText(_daemonVersionText, $"v{Tr.Get(_settings.Version)}");
+        SetText(_driverVersionText, $"v{Tr.Get(_settings.DriverVersion)}");
+        SetText(_laptopTypeText, Tr.Get(_settings.LaptopType));
         SetText(_supportedFeaturesTextBlock, string.Join(", ", _settings.AvailableFeatures));
         SetText(_modelNameText, GetLinuxLaptopModel());
 
@@ -712,7 +728,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private static string FormatFanSpeed(int speed)
     {
-        return speed == 0 ? "Auto" : $"{speed}%";
+        return speed == 0 ? Tr.Get("Auto") : $"{speed}%";
     }
 
     private static void SetCheckBox(CheckBox? checkBox, bool value)
@@ -757,12 +773,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
             using var process = Process.Start(startInfo);
             process?.WaitForExit();
-            return process?.StandardOutput.ReadToEnd().Trim() ?? "Unknown";
+            return process?.StandardOutput.ReadToEnd().Trim() ?? Tr.Get("Unknown");
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error getting laptop model: {ex.Message}");
-            return "Unknown";
+            return Tr.Get("Unknown");
         }
     }
 
@@ -939,7 +955,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             }
 
             if (_thermalProfileInfoText != null)
-                _thermalProfileInfoText.Text = "Minimizes noise, prioritizes low power and cooling.";
+                _thermalProfileInfoText.Text = Tr.Get("Minimizes noise, prioritizes low power and cooling.");
         }
         else
         {
@@ -948,10 +964,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (_thermalProfileInfoText != null)
                 _thermalProfileInfoText.Text = profile switch
                 {
-                    "low-power" => "Prioritizes energy efficiency, reduces performance to extend battery life.",
-                    "balanced" => "Optimal mix of performance and noise for everyday tasks.",
-                    "balanced-performance" => "Maximizes speed for demanding workloads, higher fan noise",
-                    "performance" => "Unleashes peak power for extreme tasks, loudest fans.",
+                    "low-power" => Tr.Get("Prioritizes energy efficiency, reduces performance to extend battery life."),
+                    "balanced" => Tr.Get("Optimal mix of performance and noise for everyday tasks."),
+                    "balanced-performance" => Tr.Get("Maximizes speed for demanding workloads, higher fan noise"),
+                    "performance" => Tr.Get("Unleashes peak power for extreme tasks, loudest fans."),
                     _ => _thermalProfileInfoText.Text
                 };
         }
@@ -975,7 +991,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             _cpuFanSpeed = Convert.ToInt32(e.NewValue);
             if (_cpuFanTextBlock != null)
-                _cpuFanTextBlock.Text = _cpuFanSpeed == 0 ? "Auto" : $"{_cpuFanSpeed}%";
+                _cpuFanTextBlock.Text = _cpuFanSpeed == 0 ? Tr.Get("Auto") : $"{_cpuFanSpeed}%";
         }
     }
 
@@ -985,7 +1001,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             _gpuFanSpeed = Convert.ToInt32(e.NewValue);
             if (_gpuFanTextBlock != null)
-                _gpuFanTextBlock.Text = _gpuFanSpeed == 0 ? "Auto" : $"{_gpuFanSpeed}%";
+                _gpuFanTextBlock.Text = _gpuFanSpeed == 0 ? Tr.Get("Auto") : $"{_gpuFanSpeed}%";
         }
     }
 
@@ -1006,8 +1022,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         catch (Exception ex)
         {
             await ShowMessageBox(
-                "Fan Speed Error",
-                $"Failed to set fan speed: {ex.Message}"
+                Tr.Get("Fan Speed Error"),
+                Tr.Format("Failed to set fan speed: {0}", Tr.Error(ex.Message))
             );
         }
         finally
@@ -1148,7 +1164,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         if (!success)
         {
-            await ShowMessageBox("Back Logo Error", "Failed to apply the back logo/lightbar setting.");
+            await ShowMessageBox(Tr.Get("Back Logo Error"), Tr.Get("Failed to apply the back logo/lightbar setting."));
             return;
         }
 
@@ -1179,7 +1195,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
                 if (!success)
                 {
-                    await ShowMessageBox("Keyboard Lighting Error", "Failed to apply static keyboard lighting.");
+                    await ShowMessageBox(Tr.Get("Keyboard Lighting Error"),
+                        Tr.Get("Failed to apply static keyboard lighting."));
                     return;
                 }
 
@@ -1239,7 +1256,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private static string SlotNote(string start, string end)
     {
         var order = string.CompareOrdinal(start, end);
-        return order == 0 ? "Choose two different times" : order > 0 ? "(the next day)" : "";
+        return order == 0 ? Tr.Get("Choose two different times") : order > 0 ? Tr.Get("(the next day)") : "";
     }
 
     private static void ShowSlotTime(ComboBox? box, string time)
@@ -1277,8 +1294,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             note.IsVisible = !timeoutUsed;
             note.Text = rules.AlwaysOff
-                ? "Not used while the backlight is turned off"
-                : "Not used while the backlight follows a time slot";
+                ? Tr.Get("Not used while the backlight is turned off")
+                : Tr.Get("Not used while the backlight follows a time slot");
         }
 
         // It only makes sense with the timeout on
@@ -1321,7 +1338,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            await ShowMessageBox("Keyboard Backlight", $"The setting was not changed: {ex.Message}");
+            await ShowMessageBox(Tr.Get("Keyboard Backlight"),
+                Tr.Format("The setting was not changed: {0}", Tr.Error(ex.Message)));
         }
 
         ShowKeyboardBacklight(_settings.KeyboardBacklight);
@@ -1343,8 +1361,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         toggle.IsEnabled = button?.Configured ?? false;
         toggle.IsChecked = button?.Enabled ?? false;
         SetText(this.FindControl<TextBlock>("NitroButtonDescriptionText"), toggle.IsEnabled
-            ? "Open DAMX with the NitroSense / PredatorSense key of the keyboard"
-            : "The key is not set up. Open \"Manage DAMX\" from the applications menu to set it up.");
+            ? Tr.Get("Open DAMX with the NitroSense / PredatorSense key of the keyboard")
+            : Tr.Get("The key is not set up. Open \"Manage DAMX\" from the applications menu to set it up."));
     }
 
     private void ShowTrayIconSetting()
@@ -1352,8 +1370,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var enabled = DamxTrayIcon.IsEnabled;
         this.FindControl<ToggleSwitch>("TrayIconToggleSwitch")!.IsChecked = enabled;
         SetText(this.FindControl<TextBlock>("TrayIconDescriptionText"), enabled
-            ? "Show DAMX in the system tray. Closing the window keeps DAMX running there."
-            : "DAMX is not shown in the system tray. Closing the window ends DAMX, and it does not start at login.");
+            ? Tr.Get("Show DAMX in the system tray. Closing the window keeps DAMX running there.")
+            : Tr.Get("DAMX is not shown in the system tray. Closing the window ends DAMX, and it does not start at login."));
     }
 
     private async void TrayIconToggleSwitch_OnClick(object sender, RoutedEventArgs e)
@@ -1365,7 +1383,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            await ShowMessageBox("System Tray Icon", $"The setting was not saved: {ex.Message}");
+            await ShowMessageBox(Tr.Get("System Tray Icon"),
+                Tr.Format("The setting was not saved: {0}", Tr.Error(ex.Message)));
         }
 
         ShowTrayIconSetting();
@@ -1380,7 +1399,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            await ShowMessageBox("NitroSense Key", $"The key was not changed: {ex.Message}");
+            await ShowMessageBox(Tr.Get("NitroSense Key"),
+                Tr.Format("The key was not changed: {0}", Tr.Error(ex.Message)));
             await RefreshNitroButtonAsync();
         }
     }
@@ -1424,26 +1444,27 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             var (custom, hidden, preview) = await _client.BootLogoAsync(command, path);
             ShowBootLogoPreview(preview, custom);
             if (status != null)
-                status.Text = custom != "" ? $"Current logo: custom ({custom.ToUpperInvariant()})"
-                    : hidden != "" ? $"Current logo: Acer default (your {hidden.ToUpperInvariant()} is kept)"
-                    : "Current logo: Acer default";
+                status.Text = custom != "" ? Tr.Format("Current logo: custom ({0})", custom.ToUpperInvariant())
+                    : hidden != "" ? Tr.Format("Current logo: Acer default (your {0} is kept)", hidden.ToUpperInvariant())
+                    : Tr.Get("Current logo: Acer default");
             if (HasBootLogoSwitch && _bootAnimAndSoundCheckBox != null)
             {
                 _bootAnimAndSoundCheckBox.IsChecked = custom != "";
                 _bootAnimAndSoundCheckBox.IsEnabled = custom != "" || hidden != "";
             }
             if (command != "get_boot_logo")
-                await ShowMessageBox("Boot Logo", "Done. The change shows from the next boot.");
+                await ShowMessageBox(Tr.Get("Boot Logo"), Tr.Get("Done. The change shows from the next boot."));
         }
         catch (Exception ex)
         {
             if (command == "get_boot_logo")
             {
-                if (status != null) status.Text = $"Current logo: unknown ({ex.Message})";
+                if (status != null) status.Text = Tr.Format("Current logo: unknown ({0})", Tr.Error(ex.Message));
                 return;
             }
 
-            await ShowMessageBox("Boot Logo", $"The boot logo was not changed: {ex.Message}");
+            await ShowMessageBox(Tr.Get("Boot Logo"),
+                Tr.Format("The boot logo was not changed: {0}", Tr.Error(ex.Message)));
             if (_isConnected) await RunBootLogoAsync("get_boot_logo");
         }
     }
@@ -1470,7 +1491,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var previous = image.Source as Bitmap;
         image.Source = bitmap;
         previous?.Dispose();
-        text.Text = custom != "" ? "No preview" : "Acer default";
+        text.Text = Tr.Get(custom != "" ? "No preview" : "Acer default");
         text.IsVisible = bitmap == null;
     }
 
@@ -1479,9 +1500,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (!_isConnected) return;
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Choose a boot logo",
+            Title = Tr.Get("Choose a boot logo"),
             AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType("JPEG or GIF image") { Patterns = ["*.jpg", "*.jpeg", "*.gif"] }]
+            FileTypeFilter = [new FilePickerFileType(Tr.Get("JPEG or GIF image")) { Patterns = ["*.jpg", "*.jpeg", "*.gif"] }]
         });
         var path = files.Count > 0 ? files[0].TryGetLocalPath() : null;
         if (path != null) await SetBootLogoAsync(path);
@@ -1510,7 +1531,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            await ShowMessageBox("Boot Logo", $"The boot logo was not changed: {ex.Message}");
+            await ShowMessageBox(Tr.Get("Boot Logo"),
+                Tr.Format("The boot logo was not changed: {0}", Tr.Error(ex.Message)));
         }
         finally
         {
@@ -1518,8 +1540,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
     }
 
-    private const string ConvertGif = "Convert to JPEG";
-    private const string UseGif = "Use the GIF anyway";
+    private static readonly string ConvertGif = Tr.Get("Convert to JPEG");
+    private static readonly string UseGif = Tr.Get("Use the GIF anyway");
 
     /// <summary>
     ///     Returns ConvertGif, UseGif, or anything else when the user backs out (Escape and closing the window included).
@@ -1528,16 +1550,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         var box = MessageBoxManager.GetMessageBoxCustom(new MessageBoxCustomParams
         {
-            ContentTitle = "GIF Boot Logo",
+            ContentTitle = Tr.Get("GIF Boot Logo"),
             ContentMessage =
-                "Some Acer owners report that their PC froze on the logo at power-on, and no longer started, after they " +
-                "set a GIF. The cause is not known, and DAMX cannot tell whether your PC is affected.\n\n" +
-                "A still JPEG is the safer choice. DAMX can convert the first frame of this GIF; your file is not changed.",
+                Tr.Get("Some Acer owners report that their PC froze on the logo at power-on, and no longer started, after they set a GIF. The cause is not known, and DAMX cannot tell whether your PC is affected.") +
+                "\n\n" +
+                Tr.Get("A still JPEG is the safer choice. DAMX can convert the first frame of this GIF; your file is not changed."),
             ButtonDefinitions =
             [
                 new ButtonDefinition { Name = ConvertGif, IsDefault = true },
                 new ButtonDefinition { Name = UseGif },
-                new ButtonDefinition { Name = "Cancel", IsCancel = true }
+                new ButtonDefinition { Name = Tr.Get("Cancel"), IsCancel = true }
             ],
             MaxWidth = 560,
             WindowStartupLocation = WindowStartupLocation.CenterOwner
@@ -1602,8 +1624,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var enabled = _backLogoEnabledCheckBox?.IsChecked ?? true;
 
         SetText(_backLogoEffectiveText, enabled
-            ? $"Effective output: RGB #{ToRgbHex(color)}, brightness {_backLogoBrightness}%"
-            : "Effective output: logo/lightbar disabled");
+            ? Tr.Format("Effective output: RGB #{0}, brightness {1}%", ToRgbHex(color), _backLogoBrightness)
+            : Tr.Get("Effective output: logo/lightbar disabled"));
     }
 
     private static string ToRgbHex(Color color)

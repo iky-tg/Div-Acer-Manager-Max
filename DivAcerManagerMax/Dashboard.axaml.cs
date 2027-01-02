@@ -86,7 +86,7 @@ public partial class Dashboard : UserControl, INotifyPropertyChanged
         // Initialize default values for battery properties
         BatteryPercentage.Text = "0";
         BatteryTimeRemaining.Text = "0";
-        BatteryStatus = "Unknown";
+        BatteryStatus = Tr.Get("Unknown");
 
         // Fetch static system information once at initialization
         InitializeStaticSystemInfo();
@@ -246,8 +246,8 @@ public partial class Dashboard : UserControl, INotifyPropertyChanged
                 // Update battery metrics
                 var batteryInfo = GetBatteryInfo();
                 data.BatteryPercentage = batteryInfo.percentage;
-                data.BatteryStatus = batteryInfo.status;
-                data.BatteryTimeRemaining = $"{batteryInfo.timeRemaining:F2} hours";
+                data.BatteryStatus = Tr.Get(batteryInfo.status);
+                data.BatteryTimeRemaining = Tr.Format("{0:F2} hours", batteryInfo.timeRemaining);
                 return data;
             });
 
@@ -336,11 +336,11 @@ public partial class Dashboard : UserControl, INotifyPropertyChanged
             var cpuInfo = File.ReadAllText("/proc/cpuinfo");
             var modelNameMatch = Regex.Match(cpuInfo, @"model name\s+:\s+(.+)");
             if (modelNameMatch.Success) return modelNameMatch.Groups[1].Value.Trim();
-            return "Unknown CPU";
+            return Tr.Get("Unknown CPU");
         }
         catch
         {
-            return "CPU Information Unavailable";
+            return Tr.Get("CPU Information Unavailable");
         }
     }
 
@@ -398,7 +398,7 @@ public partial class Dashboard : UserControl, INotifyPropertyChanged
         }
         catch
         {
-            return "GPU Information Unavailable";
+            return Tr.Get("GPU Information Unavailable");
         }
     }
 
@@ -417,7 +417,7 @@ public partial class Dashboard : UserControl, INotifyPropertyChanged
             return Regex.Replace(rawName, @"\b(G[0-9]{2}|AD[0-9]{3}[A-Z]?)\b", "").Trim(); // Remove chip codes
         }
 
-        return "NVIDIA GPU (Unknown Model)";
+        return Tr.Get("NVIDIA GPU (Unknown Model)");
     }
 
     private string GetAmdGpuName()
@@ -449,7 +449,7 @@ public partial class Dashboard : UserControl, INotifyPropertyChanged
             return Regex.Replace(rawName, @"\b(R[0-9]{3}|GFX[0-9]{3})\b", "").Trim(); // Remove chip codes
         }
 
-        return "AMD GPU (Unknown Model)";
+        return Tr.Get("AMD GPU (Unknown Model)");
     }
 
     private string GetIntelGpuName()
@@ -472,14 +472,14 @@ public partial class Dashboard : UserControl, INotifyPropertyChanged
             return Regex.Replace(rawName, @"\b(Alder Lake|Raptor Lake|Xe)\b", "").Trim(); // Remove chipset names
         }
 
-        return "Intel Graphics (Unknown Model)";
+        return Tr.Get("Intel Graphics (Unknown Model)");
     }
 
     private string GetFallbackGpuName()
     {
         var lspciOutput = RunCommand("lspci", "-vmm");
         var match = Regex.Match(lspciOutput, @"Device:\s+(.+?)(?:\s*\[|\(|$)");
-        return match.Success ? match.Groups[1].Value.Trim() : "Unknown GPU";
+        return match.Success ? match.Groups[1].Value.Trim() : Tr.Get("Unknown GPU");
     }
 
     private string GetGpuDriverVersion()
@@ -513,11 +513,11 @@ public partial class Dashboard : UserControl, INotifyPropertyChanged
             var match = Regex.Match(glxOutput, @"OpenGL version.*?(\d+\.\d+\.\d+)");
             if (match.Success) return match.Groups[1].Value;
 
-            return "Unknown Driver";
+            return Tr.Get("Unknown Driver");
         }
         catch
         {
-            return "Driver Information Unavailable";
+            return Tr.Get("Driver Information Unavailable");
         }
     }
 
@@ -640,7 +640,7 @@ public partial class Dashboard : UserControl, INotifyPropertyChanged
             new LineSeries<double>
             {
                 Values = _cpuTempHistory,
-                Name = "CPU Temperature",
+                Name = Tr.Get("CPU Temperature"),
                 Stroke = new SolidColorPaint(SKColors.CornflowerBlue) { StrokeThickness = 3 },
                 GeometryStroke = new SolidColorPaint(SKColors.DeepSkyBlue),
                 GeometryFill = new SolidColorPaint(SKColors.DeepSkyBlue),
@@ -651,7 +651,7 @@ public partial class Dashboard : UserControl, INotifyPropertyChanged
             new LineSeries<double>
             {
                 Values = _gpuTempHistory,
-                Name = "GPU Temperature",
+                Name = Tr.Get("GPU Temperature"),
                 Stroke = new SolidColorPaint(SKColors.LimeGreen) { StrokeThickness = 3 },
                 GeometryFill = new SolidColorPaint(SKColors.GreenYellow),
                 GeometryStroke = new SolidColorPaint(SKColors.GreenYellow),
@@ -662,13 +662,13 @@ public partial class Dashboard : UserControl, INotifyPropertyChanged
             new LineSeries<double>
             {
                 Values = _systemTempHistory,
-                Name = "System Temperature",
+                Name = Tr.Get("System Temperature"),
                 Stroke = new SolidColorPaint(SKColors.Orange) { StrokeThickness = 3 },
                 GeometryFill = new SolidColorPaint(SKColors.DarkOrange),
                 GeometryStroke = new SolidColorPaint(SKColors.DarkOrange),
                 Fill = new SolidColorPaint(SKColors.Transparent),
                 GeometrySize = 5,
-                XToolTipLabelFormatter = chartPoint => $"System: {chartPoint.Label}°C"
+                XToolTipLabelFormatter = chartPoint => $"{Tr.Get("System:")} {chartPoint.Label}°C"
             }
         };
 
@@ -681,7 +681,7 @@ public partial class Dashboard : UserControl, INotifyPropertyChanged
             {
                 new()
                 {
-                    Name = "Time",
+                    Name = Tr.Get("Time"),
                     IsVisible = false
                 }
             };
@@ -689,7 +689,7 @@ public partial class Dashboard : UserControl, INotifyPropertyChanged
             {
                 new()
                 {
-                    Name = "Temperature (°C)",
+                    Name = Tr.Get("Temperature (°C)"),
                     NamePaint = new SolidColorPaint(SKColors.Gray),
                     LabelsPaint = new SolidColorPaint(SKColors.Gray)
                 }

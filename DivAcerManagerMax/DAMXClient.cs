@@ -635,6 +635,9 @@ public class DAMXSettings
     [JsonPropertyName("battery_calibration")]
     public string BatteryCalibration { get; set; } = "0";
 
+    // "2027-01-02", or "" if none was seen to its end. null: the daemon is older than this, or cannot tell
+    [JsonPropertyName("last_calibration")] public string? LastCalibration { get; set; }
+
     [JsonPropertyName("battery_limiter")] public string BatteryLimiter { get; set; } = "0";
 
     [JsonPropertyName("boot_animation_sound")]

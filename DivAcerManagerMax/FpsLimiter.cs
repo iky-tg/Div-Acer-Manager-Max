@@ -37,7 +37,7 @@ public static class FpsLimiter
 
     public static string RateName(string rate)
     {
-        return rate switch { Auto => "Auto", Off => "Off", _ => rate };
+        return rate switch { Auto => Tr.Get("Auto"), Off => Tr.Get("Off", "frame rate"), _ => rate };
     }
 
     public static Settings Read()
@@ -93,7 +93,7 @@ public static class FpsLimiter
     public static SortedDictionary<string, string> ReadGames(Settings settings)
     {
         var games = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var name in settings.Games.Keys) games[name] = "closed";
+        foreach (var name in settings.Games.Keys) games[name] = Tr.Get("closed");
         if (!Directory.Exists(GamesPath)) return games;
 
         foreach (var file in Directory.GetFiles(GamesPath))
@@ -112,11 +112,12 @@ public static class FpsLimiter
     private static string ReadState(string file)
     {
         // The layer writes the frame rate every 2 seconds, then the rate chosen by the auto mode
-        if (DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > TimeSpan.FromSeconds(5)) return "closed";
+        if (DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > TimeSpan.FromSeconds(5)) return Tr.Get("closed");
         var parts = File.ReadAllText(file).Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 0) return "running";
-        var auto = parts.Length < 2 ? "" : parts[1] == "-1" ? " (auto: battery unreadable)" : $" (auto: {parts[1]})";
-        return $"running: {parts[0]} FPS{auto}";
+        if (parts.Length == 0) return Tr.Get("running");
+        var auto = parts.Length < 2 ? "" : parts[1] == "-1" ? " " + Tr.Get("(auto: battery unreadable)")
+            : " " + Tr.Format("(auto: {0})", parts[1]);
+        return Tr.Format("running: {0} FPS", parts[0]) + auto;
     }
 
     private static void Install()

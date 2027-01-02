@@ -48,6 +48,7 @@ public static class Autostart
              Type=Application
              Name=DAMX
              Comment=Div Acer Manager Max, in the system tray
+             Comment[fr]=Div Acer Manager Max, dans la barre système
              TryExec={program}
              Exec="{program}" {MinimizedArgument}
              Icon=damx

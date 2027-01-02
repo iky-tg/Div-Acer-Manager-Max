@@ -33,7 +33,7 @@ from typing import Dict, List, Tuple, Set, Optional
 # from KeyboardMonitor import KeyboardMonitor
 
 # Constants
-VERSION = "0.5.5"
+VERSION = "0.5.6"
 SOCKET_PATH = "/var/run/DAMX.sock"
 LOG_PATH = "/var/log/DAMX_Daemon_Log.log"
 CONFIG_PATH = "/etc/DAMX_Daemon/config.ini"
@@ -1121,7 +1121,8 @@ class DAMXManager:
             try:
                 self.battery_calibration.check()  # so that the limit below is up to date
             except (OSError, ValueError) as e:
-                log.warning(f"Could not restore the battery limit: {e}")
+                log.warning(f"Could not follow the battery calibration: {e}")
+            settings["last_calibration"] = self.battery_calibration.last_calibration()
 
         if "battery_calibration" in self.available_features:
             settings["battery_calibration"] = self.get_battery_calibration()
