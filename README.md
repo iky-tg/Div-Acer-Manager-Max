@@ -4,17 +4,18 @@
 
 ## What this fork adds
 
-Current version: **1.1.0-anv16-42.9**, based on DAMX **1.1.0-pre**.
+Current version: **1.1.0-anv16-42.10**, based on DAMX **1.1.0-pre**.
 
 On the ANV16-42:
 
 - **Model detected** without forcing `nitro_v4`.
+- **English or French**: the window, the messages and the tray icon follow the language of your system.
 - **Graphical installer**: `DAMX-Installer` installs, updates, repairs or uninstalls DAMX without a terminal, in English or French. After the installation, "Manage DAMX" in the applications menu opens the same window. The new driver is built before the old version is removed: if the build fails, DAMX keeps working.
 - **NitroSense button**: opens DAMX. A switch in DAMX (System Settings) turns it on or off, and "Manage DAMX" can set it up again or remove it.
 - **Mode key**: changes the thermal profile, and DAMX follows it.
 - **Thermal profile kept** after a reboot.
 - **Keyboard backlight options**: turn it off, turn it off on battery, or turn it on only during a time slot you choose. The 30 second timeout can also be disabled during a time slot. These options work with the DAMX window closed.
-- **Battery calibration**: ends by itself, with a notification. The 80% charge limit is paused during the calibration, then restored. Keep the charger plugged in, do not suspend the laptop and do not play games meanwhile.
+- **Battery calibration**: ends by itself, with a notification. The 80% charge limit is paused during the calibration, then restored. Battery Controls shows the date of the last calibration that went to its end. Keep the charger plugged in, do not suspend the laptop and do not play games meanwhile.
 - **Frame rate limit**: one limit for all Vulkan games (Steam with Proton, Lutris, native), with nothing to set in Steam. It can be fixed, or automatic: Auto looks for the highest frame rate that the charger can sustain, and remembers it for each game and thermal profile. Off by default, in Power & Performance or in the menu of the tray icon. OpenGL games and Flatpak versions of Steam or Lutris are not covered.
 - **System tray icon**: shows the active thermal profile, with the colour of the mode key, and changes it from its menu. It can start with your session, without the window (off by default), and warns you when the Acer driver is not active. Closing the window keeps the icon; "Quit" in its menu ends DAMX. A switch in System Settings hides the icon.
 - **Boot logo switch**: a check box shows or hides your custom boot logo. The LCD override and boot animation options, which do nothing on this model, are hidden.
@@ -36,7 +37,7 @@ In a terminal instead, run the command below in the extracted folder (choose 4 t
 sudo ./setup.sh
 ```
 
-Tested on one ANV16-42 with Linux Mint 22.3, kernel 7.0.0-56 and Secure Boot off. The frame rate limit was tried with Microsoft Flight Simulator 2020 and 2024, not yet with Lutris or native games. The Secure Boot screen of the installer has never been tried on a real computer. Not tested on other distributions, or with tuned (Fedora). The driver does not build on kernel 6.8.
+Tested on one ANV16-42 with Linux Mint 22.3, kernel 7.0.0-56 and Secure Boot off. The frame rate limit was tried with Microsoft Flight Simulator 2020 and 2024, not yet with Lutris or native games. The date of the last calibration has only been tested in a simulation. The Secure Boot screen of the installer has never been tried on a real computer. Not tested on other distributions, or with tuned (Fedora). The driver does not build on kernel 6.8.
 
 Sources: [app](https://github.com/iky-tg/Div-Acer-Manager-Max/tree/release-anv16-42), [driver](https://github.com/iky-tg/Div-Linuwu-Sense/tree/release-anv16-42).
 
