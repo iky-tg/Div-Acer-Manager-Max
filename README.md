@@ -4,7 +4,7 @@
 
 ## What this fork adds
 
-Current version: **1.1.0-anv16-42.7**, based on DAMX **1.1.0-pre**.
+Current version: **1.1.0-anv16-42.8**, based on DAMX **1.1.0-pre**.
 
 On the ANV16-42:
 
@@ -14,7 +14,8 @@ On the ANV16-42:
 - **Mode key**: changes the thermal profile, and DAMX follows it.
 - **Thermal profile kept** after a reboot.
 - **Keyboard backlight options**: turn it off, turn it off on battery, or turn it on only during a time slot you choose. The 30 second timeout can also be disabled during a time slot. These options work with the DAMX window closed.
-- **System tray icon**: shows the active thermal profile, with the colour of the mode key, and changes it from its menu. It can start with your session, without the window (off by default), and warns you when the Acer driver is not active. Closing the window keeps the icon; "Quit" in its menu ends DAMX.
+- **Battery calibration**: ends by itself, with a notification. The 80% charge limit is paused during the calibration, then restored. Keep the charger plugged in, do not suspend the laptop and do not play games meanwhile.
+- **System tray icon**: shows the active thermal profile, with the colour of the mode key, and changes it from its menu. It can start with your session, without the window (off by default), and warns you when the Acer driver is not active. Closing the window keeps the icon; "Quit" in its menu ends DAMX. A switch in System Settings hides the icon.
 - **Boot logo switch**: a check box shows or hides your custom boot logo. The LCD override and boot animation options, which do nothing on this model, are hidden.
 - **Boot logo preview**: the current logo, yours or Acer's, shows next to its settings.
 - **GIF warning**: some Acer owners report a PC stuck on the logo at power-on after setting a GIF. DAMX warns you first and can convert the GIF to a still JPEG.
