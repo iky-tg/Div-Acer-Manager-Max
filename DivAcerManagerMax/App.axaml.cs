@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -29,6 +31,7 @@ public class App : Application
         {
             // The tray icon stays when the window is closed; its Quit entry ends DAMX
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            UpdateFpsLayer();
             TrayIcon = new DamxTrayIcon(() => ShowMainWindow(desktop), () => desktop.Shutdown());
             SingleInstance.Listen(() => Dispatcher.UIThread.Post(() => ShowMainWindow(desktop)));
 
@@ -37,6 +40,18 @@ public class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static void UpdateFpsLayer()
+    {
+        try
+        {
+            FpsLimiter.Update();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.WriteLine($"Failed to update the frame rate layer: {ex.Message}");
+        }
     }
 
     private static void ShowMainWindow(IClassicDesktopStyleApplicationLifetime desktop)

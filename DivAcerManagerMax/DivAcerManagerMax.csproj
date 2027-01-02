@@ -36,6 +36,8 @@
         <AvaloniaResource Include="Assets\Fonts\Oxanium-Bold.ttf"/>
         <AvaloniaResource Include="Assets\Fonts\Oxanium.ttf"/>
         <AvaloniaResource Include="Assets\Tray\*.png"/>
+        <!-- Made by FpsLayer/build.sh -->
+        <AvaloniaResource Include="Assets\FpsLayer\*.so"/>
         <None Remove="iconTransparent.png"/>
         <AvaloniaResource Include="iconTransparent.png"/>
         <None Remove="icon.png"/>

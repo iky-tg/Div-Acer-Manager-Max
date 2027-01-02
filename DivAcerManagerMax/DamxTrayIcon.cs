@@ -113,7 +113,8 @@ public class DamxTrayIcon
             ReadFile(ProfilePath),
             ReadFile(ProfileChoicesPath).Split(' ', StringSplitOptions.RemoveEmptyEntries),
             PowerSourceDetection.IsLaptopPluggedIn() ?? true,
-            Autostart.IsEnabled);
+            Autostart.IsEnabled,
+            FpsLimiter.IsAvailable ? FpsLimiter.Read().Limit : null);
     }
 
     private static string ReadFile(string path)
@@ -171,7 +172,7 @@ public class DamxTrayIcon
         var profiles = Profiles.Where(p => state.HasDriver && state.Choices.Contains(p.Key) &&
                                            ((state.IsPluggedIn ? p.OnAc : p.OnBattery) || p.Key == state.Profile))
             .ToArray();
-        var content = $"{state.HasDriver} {state.Profile} {state.Autostart} {string.Join(' ', profiles.Select(p => p.Key))}";
+        var content = $"{state.HasDriver} {state.Profile} {state.Autostart} {state.FpsLimit} {string.Join(' ', profiles.Select(p => p.Key))}";
         if (content == _shownMenu) return;
         _shownMenu = content;
 
@@ -186,11 +187,42 @@ public class DamxTrayIcon
                 profile.Key == state.Profile));
 
         if (items.Count > 0) items.Add(new NativeMenuItemSeparator());
+        if (state.FpsLimit != null)
+        {
+            items.Add(FpsLimitItem(state.FpsLimit));
+            items.Add(new NativeMenuItemSeparator());
+        }
+
         items.Add(Item("Open DAMX", _showWindow));
         items.Add(Item("Start minimized at login", () => SetAutostart(!state.Autostart), MenuItemToggleType.CheckBox,
             state.Autostart));
         items.Add(new NativeMenuItemSeparator());
         items.Add(Item("Quit", _quit));
+    }
+
+    private NativeMenuItem FpsLimitItem(string current)
+    {
+        var item = new NativeMenuItem($"Frame rate limit: {FpsLimiter.RateName(current)}") { Menu = new NativeMenu() };
+        foreach (var rate in FpsLimiter.Rates)
+            item.Menu.Items.Add(Item(FpsLimiter.RateName(rate), () => SetFpsLimit(rate), MenuItemToggleType.Radio,
+                rate == current));
+        return item;
+    }
+
+    private void SetFpsLimit(string rate)
+    {
+        try
+        {
+            var settings = FpsLimiter.Read();
+            settings.Limit = rate;
+            FpsLimiter.Write(settings);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Notify($"The frame rate limit was not changed: {ex.Message}");
+        }
+
+        RefreshMenu();
     }
 
     private static NativeMenuItem Item(string text, Action onClick,
@@ -270,5 +302,6 @@ public class DamxTrayIcon
         }
     }
 
-    private record State(bool HasDriver, string Profile, string[] Choices, bool IsPluggedIn, bool Autostart);
+    private record State(bool HasDriver, string Profile, string[] Choices, bool IsPluggedIn, bool Autostart,
+        string? FpsLimit);
 }

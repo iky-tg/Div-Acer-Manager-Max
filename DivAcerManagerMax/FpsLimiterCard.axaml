@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="DivAcerManagerMax.FpsLimiterCard">
+    <UserControl.Styles>
+        <!-- Small buttons in a row, instead of the large ones of the profiles -->
+        <Style Selector="RadioButton">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Width" Value="62" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="RadioButton:checked">
+            <Setter Property="Width" Value="62" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Classes="Card">
+        <StackPanel>
+            <TextBlock Text="Frame Rate Limit" Classes="SubHeader" />
+            <TextBlock Text="Applies to all Vulkan games (Steam/Proton, Lutris, native), even while they are running. A game that was already open when you first set a limit must be restarted once."
+                       Opacity="0.7" TextWrapping="Wrap" Margin="0 0 0 10" />
+
+            <StackPanel x:Name="RatesPanel" Orientation="Horizontal" Spacing="6" />
+
+            <StackPanel x:Name="AutoPanel" Margin="0 15 0 0" Spacing="10">
+                <TextBlock Text="Auto finds the highest frame rate that your charger can sustain, and remembers it for each game and profile. It needs about ten minutes to settle."
+                           Opacity="0.7" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock Text="Stay between" VerticalAlignment="Center" />
+                    <NumericUpDown x:Name="MinInput" Minimum="15" Maximum="240" Increment="5" FormatString="0" Width="130" />
+                    <TextBlock Text="and" VerticalAlignment="Center" />
+                    <NumericUpDown x:Name="MaxInput" Minimum="15" Maximum="240" Increment="5" FormatString="0" Width="130" />
+                    <TextBlock Text="FPS" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock Text="Let the battery lose up to" VerticalAlignment="Center" />
+                    <NumericUpDown x:Name="LossInput" Minimum="0" Maximum="30" Increment="5" FormatString="0" Width="130" />
+                    <TextBlock Text="% per hour while plugged in (0 below 40% of battery)" VerticalAlignment="Center" />
+                </StackPanel>
+            </StackPanel>
+
+            <TextBlock Text="Detected Games" FontWeight="SemiBold" Margin="0 20 0 5" />
+            <TextBlock x:Name="NoGameText" Text="Start a game: it will show up here with its frame rate." Opacity="0.7" />
+            <StackPanel x:Name="GamesPanel" Spacing="8" />
+        </StackPanel>
+    </Border>
+</UserControl>

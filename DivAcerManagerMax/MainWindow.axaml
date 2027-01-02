@@ -205,6 +205,9 @@
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
+
+                            <!-- Frame Rate Limit -->
+                            <views:FpsLimiterCard />
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>

@@ -1183,6 +1183,18 @@ perform_install() {
   fi
 }
 
+# The frame rate limit, set from DAMX. Battery FPS Limiter shares its files: if it is
+# installed too, leave them to it.
+remove_fps_layer() {
+  local data="$1/.local/share/battery-fps-limiter"
+  rm -f "$data/used-by-damx"
+  [ -e "$data/battery-fps-limiter.py" ] && return 0
+  rm -f "$1/.local/share/vulkan/implicit_layer.d/battery-fps-limiter-64.json" \
+        "$1/.local/share/vulkan/implicit_layer.d/battery-fps-limiter-32.json" \
+        "$1/.config/battery-fps-limiter.conf"
+  rm -rf "$data"
+}
+
 uninstall() {
   echo -e "${YELLOW}Uninstalling DAMX Suite...${NC}"
   comprehensive_cleanup
@@ -1194,6 +1206,7 @@ uninstall() {
   local user_home
   user_home=$(getent passwd "$(detect_desktop_user)" | cut -d: -f6)
   [ -n "$user_home" ] && rm -f "$user_home/.config/autostart/damx.desktop"
+  [ -n "$user_home" ] && remove_fps_layer "$user_home"
 
   echo -e "${GREEN}DAMX Suite uninstalled successfully!${NC}"
   pause

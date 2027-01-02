@@ -225,6 +225,9 @@ class DAMXBuilder:
     def build_gui(self):
         """Build the .NET GUI application"""
         print("\n=== Building GUI ===")
+
+        # The frame rate layer that the GUI embeds
+        subprocess.run([str(self.gui_dir.parent / "FpsLayer" / "build.sh")], check=True)
         
         if not (self.gui_dir / "DivAcerManagerMax.csproj").exists() and not (self.gui_dir / "DivAcerManagerMax.sln").exists():
             # Try to find any .csproj file
